@@ -2,16 +2,16 @@ import { Link } from "react-router-dom";
 import { tr, Trans, useTranslation } from "@iloathepdf/i18n";
 import { version } from "../../../extension/package.json";
 import { ExtensionDemo } from "@/components/demo/ExtensionDemo";
+import { InstallDemo } from "@/components/demo/InstallDemo";
+import { CHROME_STORE, EDGE_STORE, visitorBrowser, type StoreBrowser } from "@/lib/extensionStores";
 
-// Straight links to this version's files. The site is built from the same
-// commit as the extension, so the version matches the newest release once its
-// tag is pushed. (The page can't ask the GitHub API: the site's CSP allows no
-// connections to other servers.)
+// Straight links to this version's files, for Firefox (not in its add-ons
+// store yet) and for anyone who can't install from a store. The site is built
+// from the same commit as the extension, so the version matches the newest
+// release once its tag is pushed. (The page can't ask the GitHub API: the
+// site's CSP allows no connections to other servers.)
 const RELEASE = `https://github.com/Nisarg6502/iLoathePDF/releases/download/extension-v${version}`;
 const CHROME_ZIP = `${RELEASE}/iloathepdf-extension-${version}-chrome.zip`;
-// Live on Microsoft Edge Add-ons. The Chrome Web Store listing is still in
-// review: when it is live, give Chrome the same kind of button as Edge.
-const EDGE_STORE = "https://microsoftedge.microsoft.com/addons/detail/igmikmgahdniamhadbhkpkhjcmdkhkpc";
 const FIREFOX_ZIP = `${RELEASE}/iloathepdf-extension-${version}-firefox.zip`;
 
 const SECONDARY_BUTTON =
@@ -20,23 +20,11 @@ const SECONDARY_BUTTON =
 const BUTTON =
   "inline-flex h-11 items-center gap-2 rounded-[11px] bg-accent px-5 text-[14.5px] font-semibold text-on-accent shadow-[var(--shadow-card)] transition-transform duration-100 hover:bg-accent-hi active:bg-accent-deep active:scale-[0.97]";
 
-/**
- * A one-click store install that isn't live yet (the Chrome Web Store
- * listing is in review). Not a link until it is listed.
- */
-function StoreSoon({ store }: { store: string }) {
-  const { t } = useTranslation();
+function StoreIcon() {
   return (
-    <div
-      aria-disabled="true"
-      className="inline-flex h-11 items-center gap-2.5 rounded-[11px] border border-border bg-surface px-4 text-[14px] font-semibold text-muted"
-    >
-      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        <path d="M2.5 5.5h11l-1 8h-9zM5.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5" />
-      </svg>
-      {store}
-      <span className="rounded-full bg-accent px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide text-on-accent">{t("COMING SOON")}</span>
-    </div>
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <path d="M2.5 5.5h11l-1 8h-9zM5.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5" />
+    </svg>
   );
 }
 
@@ -76,11 +64,12 @@ export function Extension() {
     [tr("Nothing sent anywhere"), tr("No server, no account, no analytics. The only thing it fetches is the image you right-clicked.")],
   ];
 
-  const steps = [
-    tr("Download the Chrome and Edge zip and unzip it."),
-    tr("Open chrome://extensions (in Edge, edge://extensions) and turn on Developer mode."),
-    tr("Choose Load unpacked and pick the unzipped folder. Pin iLoathePDF to the toolbar."),
-  ];
+  // The visitor's own browser gets the filled button and goes first.
+  const browser: StoreBrowser = visitorBrowser();
+  const stores = [
+    { id: "chrome", href: CHROME_STORE, label: t("Add to Chrome") },
+    { id: "edge", href: EDGE_STORE, label: t("Add to Microsoft Edge") },
+  ].sort((a, b) => Number(b.id === browser) - Number(a.id === browser));
 
   return (
     <div className="mx-auto max-w-[1100px] px-5 sm:px-8 py-14">
@@ -93,44 +82,30 @@ export function Extension() {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <a href={EDGE_STORE} className={BUTTON}>
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-                <path d="M2.5 5.5h11l-1 8h-9zM5.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5" />
-              </svg>
-              {t("Add to Microsoft Edge")}
-            </a>
-            <StoreSoon store={t("Chrome Web Store")} />
+            {stores.map((store, i) => (
+              <a key={store.id} href={store.href} className={i === 0 ? BUTTON : SECONDARY_BUTTON}>
+                <StoreIcon />
+                {store.label}
+              </a>
+            ))}
           </div>
           <p className="mt-3 max-w-[52ch] text-[13.5px] leading-relaxed text-muted">
-            {t("Edge: one click from Microsoft Edge Add-ons, and it keeps itself up to date. Chrome: the Chrome Web Store listing is in review, so for now it installs by hand in about a minute.")}
+            {t("One click from the Chrome Web Store or Microsoft Edge Add-ons, and it keeps itself up to date. Free, with no account.")}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a href={CHROME_ZIP} className={SECONDARY_BUTTON}>
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-                <path d="M8 2v8.5M4.5 7l3.5 3.5L11.5 7M3 13.5h10" />
-              </svg>
-              {t("Download the zip for Chrome")}
-            </a>
-            <span className="font-mono text-[12px] text-muted">v{version}</span>
-          </div>
-          <p className="mt-3 text-[13.5px] text-muted">
+          <p className="mt-6 max-w-[60ch] text-[13.5px] leading-relaxed text-muted">
             <Trans
               i18nKey="Firefox: <a>download the Firefox zip</a> and open it from about:debugging (Load Temporary Add-on). Firefox removes it when it restarts, until the extension is in the add-ons store."
               components={{ a: <a href={FIREFOX_ZIP} className="text-accent" /> }}
             />
           </p>
-
-          <h2 className="mt-12 text-[13px] font-semibold">{t("Install it in Chrome by hand")}</h2>
-          <p className="mt-1.5 text-[13.5px] text-muted">{t("Until it's in the Chrome Web Store, it installs by hand. It takes a minute.")}</p>
-          <ol className="mt-4 flex flex-col gap-3">
-            {steps.map((step, i) => (
-              <li key={step} className="flex items-start gap-3 text-[14px] leading-relaxed">
-                <span className="grid size-6 flex-none place-items-center rounded-full bg-surface-3 font-mono text-[11.5px] font-bold text-muted">{i + 1}</span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
+          <p className="mt-2 max-w-[60ch] text-[13.5px] leading-relaxed text-muted">
+            <Trans
+              i18nKey="Can't install from a store? <a>Download the zip for Chrome and Edge (v{{version}})</a>, unzip it, turn on Developer mode in chrome://extensions and choose Load unpacked."
+              values={{ version }}
+              components={{ a: <a href={CHROME_ZIP} className="text-accent" /> }}
+            />
+          </p>
 
           <p className="mt-10 text-[13.5px] leading-relaxed text-muted">
             <Trans
@@ -170,16 +145,30 @@ export function Extension() {
         </div>
       </div>
 
-      <section className="mt-20 grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_600px]">
-        <div>
-          <span className="font-mono text-[10.5px] font-bold tracking-[0.15em] text-accent">{t("SEE IT WORK")}</span>
-          <h2 className="mt-3 text-[28px] font-semibold leading-[1.1] tracking-[-0.03em]">{t("Fixes files where you are.")}</h2>
-          <p className="mt-3 max-w-[46ch] text-[15px] leading-relaxed text-muted">
-            {t("A form that wants a JPG under 100 KB gets one with a click on Fit. An image you right-click becomes a PDF in your Downloads folder, or one page of a PDF you collect from several.")}
-          </p>
-        </div>
-        <ExtensionDemo />
-      </section>
+      <InstallDemo
+        initialBrowser={browser}
+        intro={
+          <>
+            <span className="font-mono text-[10.5px] font-bold tracking-[0.15em] text-accent">{t("HOW TO ADD IT")}</span>
+            <h2 className="mt-3 text-[28px] font-semibold leading-[1.1] tracking-[-0.03em]">{t("On your toolbar in three clicks.")}</h2>
+            <p className="mt-3 max-w-[46ch] text-[15px] leading-relaxed text-muted">
+              {t("It installs from your browser's store like any other extension, and updates itself from there.")}
+            </p>
+          </>
+        }
+      />
+
+      <ExtensionDemo
+        intro={
+          <>
+            <span className="font-mono text-[10.5px] font-bold tracking-[0.15em] text-accent">{t("HOW TO USE IT")}</span>
+            <h2 className="mt-3 text-[28px] font-semibold leading-[1.1] tracking-[-0.03em]">{t("Fixes files where you are.")}</h2>
+            <p className="mt-3 max-w-[46ch] text-[15px] leading-relaxed text-muted">
+              {t("Pick what you want to do. The steps follow along with the picture.")}
+            </p>
+          </>
+        }
+      />
     </div>
   );
 }

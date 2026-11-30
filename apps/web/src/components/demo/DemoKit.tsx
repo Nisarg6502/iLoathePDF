@@ -18,6 +18,13 @@ export const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
 export interface Frame {
   /** Milliseconds this frame stays before the next. */
   dur: number;
+  /** Which written step (StepList) this frame shows, counting from 0. */
+  step?: number;
+}
+
+/** Tags every frame with the written step it belongs to. */
+export function inStep<F extends Frame>(step: number, frames: F[]): F[] {
+  return frames.map((f) => ({ ...f, step }));
 }
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -27,10 +34,10 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
  * scene starts it from its first frame. Off screen (or in a background
  * tab, where timers slow down) it simply waits where it is.
  */
-export function useDemoLoop<F extends Frame>(scenes: F[][]) {
+export function useDemoLoop<F extends Frame>(scenes: F[][], initialScene = 0) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [pos, setPos] = useState({ scene: 0, frame: 0 });
+  const [pos, setPos] = useState({ scene: initialScene, frame: 0 });
 
   useEffect(() => {
     const el = ref.current;
@@ -164,5 +171,107 @@ export function MenuFiller({ widths }: { widths: number[] }) {
         </div>
       ))}
     </>
+  );
+}
+
+/** The app's toolbar button, drawn small. */
+export function ExtIcon({ size = 16 }: { size?: number }) {
+  return (
+    <span className="grid flex-none place-items-center rounded-[4px] bg-accent text-on-accent" style={{ width: size, height: size }}>
+      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 10 10" aria-hidden="true">
+        <path d="M2.5 1.5h3.5l1.5 1.5v5.5h-5z" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+    </span>
+  );
+}
+
+/** The browser's Extensions button. */
+export function PuzzleIcon({ className }: { className?: string }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" className={className}>
+      <path
+        d="M6 2.5h4v2.5a1.5 1.5 0 1 0 0 0V5h3v3.5h-1.5a1.5 1.5 0 1 0 0 3H13V14H3v-4h1.5a1.5 1.5 0 1 0 0-3H3V5h3z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.1"
+      />
+    </svg>
+  );
+}
+
+/**
+ * A browser window's top: one tab, back and forward, the address, then
+ * whatever toolbar buttons the demo puts in `children`. 66px tall.
+ */
+export function BrowserBar({ address, children }: { address: string; children?: ReactNode }) {
+  return (
+    <>
+      <div className="flex h-[30px] items-end gap-1 bg-surface-3 px-2">
+        <div className="flex h-[24px] w-[190px] items-center gap-2 rounded-t-lg bg-surface px-3">
+          <span className="size-3 rounded-full bg-border-hi" />
+          <span className="h-[6px] w-24 rounded-full bg-surface-3" />
+        </div>
+      </div>
+      <div className="flex h-[36px] items-center gap-2.5 border-b border-border bg-surface px-3 text-faint">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2L3.5 6l4 4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
+        <div className="flex h-[24px] min-w-0 flex-1 items-center truncate rounded-full bg-surface-2 px-3 font-mono text-[11px] text-muted">{address}</div>
+        {children}
+      </div>
+    </>
+  );
+}
+
+/**
+ * The written steps beside a demo. The one the animation is on is lit, the
+ * ones before it are ticked, so the words and the picture tell one story.
+ */
+export function StepList({ label, steps, active }: { label: string; steps: ReactNode[]; active: number }) {
+  return (
+    <ol aria-label={label} className="flex flex-col gap-1">
+      {steps.map((step, i) => {
+        const on = i === active;
+        const done = i < active;
+        return (
+          <li
+            key={i}
+            aria-current={on ? "step" : undefined}
+            className={`flex items-start gap-3 rounded-xl px-3 py-2.5 text-[14px] leading-relaxed transition-colors duration-200 ${
+              on ? "bg-accent-soft text-text" : "text-muted"
+            }`}
+          >
+            <span
+              className={`mt-px grid size-6 flex-none place-items-center rounded-full font-mono text-[11.5px] font-bold transition-colors duration-200 ${
+                on ? "bg-accent text-on-accent" : done ? "bg-surface-3 text-ok" : "bg-surface-3 text-muted"
+              }`}
+            >
+              {done ? (
+                <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                  <path d="M3 8.4l3 3L13 4.5" />
+                </svg>
+              ) : (
+                i + 1
+              )}
+            </span>
+            <span>{step}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * A page section built around a demo: the intro, the demo, then the steps.
+ * On wide screens the intro and steps share the left column and the demo
+ * sits beside them; on a phone they stack in reading order.
+ */
+export function DemoSection({ intro, demo, steps }: { intro: ReactNode; demo: ReactNode; steps: ReactNode }) {
+  return (
+    <section className="mt-20 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[1fr_600px] lg:grid-rows-[auto_1fr]">
+      <div className="lg:col-start-1 lg:row-start-1">{intro}</div>
+      <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">{demo}</div>
+      <div className="lg:col-start-1 lg:row-start-2">{steps}</div>
+    </section>
   );
 }

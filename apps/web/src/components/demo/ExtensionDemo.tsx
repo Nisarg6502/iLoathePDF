@@ -7,11 +7,27 @@
  * are the extension's real ones (apps/extension/public/_locales/en). Keep them
  * in step when those change.
  */
+import type { ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { msg } from "@iloathepdf/i18n/msg";
 import { useTranslation } from "@iloathepdf/i18n";
 
-import { Cursor, EASE_OUT, MenuFiller, SceneTabs, Stage, popIn, useDemoLoop, type Frame } from "./DemoKit";
+import {
+  BrowserBar,
+  Cursor,
+  DemoSection,
+  EASE_OUT,
+  ExtIcon,
+  MenuFiller,
+  PuzzleIcon,
+  SceneTabs,
+  Stage,
+  StepList,
+  inStep,
+  popIn,
+  useDemoLoop,
+  type Frame,
+} from "./DemoKit";
 
 const W = 600;
 const H = 340;
@@ -55,8 +71,11 @@ const MENU_H = PAD * 2 + MENU.reduce((h, e) => h + entryH(e), 0);
 const OURS_OFFSET = PAD + MENU.slice(0, MENU.findIndex((e) => "ours" in e)).reduce((h, e) => h + entryH(e), 0);
 const SUB_H = PAD * 2 + SUB_ITEMS.length * ITEM_H;
 
-/** Frames for right-clicking the image at (x, y) and choosing item `pick`. */
-function rightClick(x: number, y: number, pick: number, base: Partial<ExtFrame>): ExtFrame[] {
+/**
+ * Frames for right-clicking the image at (x, y) and choosing item `pick`:
+ * the click itself belongs to step `open`, finding the item to step `choose`.
+ */
+function rightClick(x: number, y: number, pick: number, base: Partial<ExtFrame>, open: number, choose = open): ExtFrame[] {
   const menu = { x: x + 2, y: Math.min(y + 2, H - 6 - MENU_H) };
   const oursY = menu.y + OURS_OFFSET + ITEM_H / 2;
   const right = menu.x + MENU_W - 4;
@@ -68,14 +87,18 @@ function rightClick(x: number, y: number, pick: number, base: Partial<ExtFrame>)
   const subX = sub.x + 60;
   const f = (frame: Partial<ExtFrame> & Pick<ExtFrame, "cursor" | "dur">): ExtFrame => ({ ...base, ...frame });
   return [
-    f({ cursor: [x, y], dur: 650 }),
-    f({ cursor: [x, y], pressed: true, dur: 140 }),
-    f({ cursor: [x, y], menu, dur: 420 }),
-    f({ cursor: [menu.x + 70, oursY], menu, hoverOurs: true, dur: 580 }),
-    f({ cursor: [menu.x + 70, oursY], menu, hoverOurs: true, sub, dur: 360 }),
-    f({ cursor: [subX, oursY], menu, hoverOurs: true, sub, dur: 360 }),
-    f({ cursor: [subX, itemY], menu, hoverOurs: true, sub, hoverItem: pick, dur: 600 }),
-    f({ cursor: [subX, itemY], pressed: true, menu, hoverOurs: true, sub, hoverItem: pick, dur: 140 }),
+    ...inStep<ExtFrame>(open, [
+      f({ cursor: [x, y], dur: 650 }),
+      f({ cursor: [x, y], pressed: true, dur: 140 }),
+      f({ cursor: [x, y], menu, dur: 420 }),
+    ]),
+    ...inStep<ExtFrame>(choose, [
+      f({ cursor: [menu.x + 70, oursY], menu, hoverOurs: true, dur: 580 }),
+      f({ cursor: [menu.x + 70, oursY], menu, hoverOurs: true, sub, dur: 360 }),
+      f({ cursor: [subX, oursY], menu, hoverOurs: true, sub, dur: 360 }),
+      f({ cursor: [subX, itemY], menu, hoverOurs: true, sub, hoverItem: pick, dur: 600 }),
+      f({ cursor: [subX, itemY], pressed: true, menu, hoverOurs: true, sub, hoverItem: pick, dur: 140 }),
+    ]),
   ];
 }
 
@@ -85,66 +108,95 @@ const CHOOSE: [number, number] = [300, 232];
 const PUT: [number, number] = [385, 290];
 
 const FIT: ExtFrame[] = [
-  { cursor: [470, 300], dur: 700 },
-  { cursor: EXT_ICON, dur: 700 },
-  { cursor: EXT_ICON, pressed: true, dur: 140 },
-  { cursor: EXT_ICON, fitShown: true, dur: 500 },
-  { cursor: FIT_BUTTON, fitShown: true, dur: 700 },
-  { cursor: FIT_BUTTON, fitShown: true, pressed: true, dur: 140 },
-  { cursor: FIT_BUTTON, fitShown: true, modal: "empty", dur: 500 },
-  { cursor: CHOOSE, fitShown: true, modal: "empty", hoverButton: true, dur: 650 },
-  { cursor: CHOOSE, fitShown: true, modal: "empty", hoverButton: true, pressed: true, dur: 140 },
-  { cursor: CHOOSE, fitShown: true, modal: "file", dur: 500 },
-  { cursor: CHOOSE, fitShown: true, modal: "working", dur: 1300 },
-  { cursor: CHOOSE, fitShown: true, modal: "fits", dur: 700 },
-  { cursor: PUT, fitShown: true, modal: "fits", hoverButton: true, dur: 650 },
-  { cursor: PUT, fitShown: true, modal: "fits", hoverButton: true, pressed: true, dur: 140 },
-  { cursor: PUT, fitShown: true, fieldFilled: true, toast: { text: msg("Done. The file is in the form.") }, dur: 2600 },
-  { cursor: PUT, fitShown: true, fieldFilled: true, dur: 500 },
+  ...inStep<ExtFrame>(0, [
+    { cursor: [470, 300], dur: 700 },
+    { cursor: EXT_ICON, dur: 700 },
+    { cursor: EXT_ICON, pressed: true, dur: 140 },
+    { cursor: EXT_ICON, fitShown: true, dur: 900 },
+  ]),
+  ...inStep<ExtFrame>(1, [
+    { cursor: FIT_BUTTON, fitShown: true, dur: 700 },
+    { cursor: FIT_BUTTON, fitShown: true, pressed: true, dur: 140 },
+    { cursor: FIT_BUTTON, fitShown: true, modal: "empty", dur: 500 },
+    { cursor: CHOOSE, fitShown: true, modal: "empty", hoverButton: true, dur: 650 },
+    { cursor: CHOOSE, fitShown: true, modal: "empty", hoverButton: true, pressed: true, dur: 140 },
+    { cursor: CHOOSE, fitShown: true, modal: "file", dur: 500 },
+  ]),
+  ...inStep<ExtFrame>(2, [
+    { cursor: CHOOSE, fitShown: true, modal: "working", dur: 1300 },
+    { cursor: CHOOSE, fitShown: true, modal: "fits", dur: 700 },
+    { cursor: PUT, fitShown: true, modal: "fits", hoverButton: true, dur: 650 },
+    { cursor: PUT, fitShown: true, modal: "fits", hoverButton: true, pressed: true, dur: 140 },
+    { cursor: PUT, fitShown: true, fieldFilled: true, toast: { text: msg("Done. The file is in the form.") }, dur: 2600 },
+    { cursor: PUT, fitShown: true, fieldFilled: true, dur: 500 },
+  ]),
 ];
 
 const SAVE: ExtFrame[] = [
-  { cursor: [470, 300], dur: 700 },
-  ...rightClick(170, 175, 0, {}),
-  { cursor: [170, 175], downloaded: true, toast: { text: msg("Saved {{name}} to your Downloads folder."), vars: { name: "sunset.pdf" } }, dur: 2800 },
-  { cursor: [170, 175], dur: 500 },
+  { cursor: [470, 300], step: 0, dur: 700 },
+  ...rightClick(170, 175, 0, {}, 0, 1),
+  ...inStep<ExtFrame>(2, [
+    { cursor: [170, 175], downloaded: true, toast: { text: msg("Saved {{name}} to your Downloads folder."), vars: { name: "sunset.pdf" } }, dur: 2800 },
+    { cursor: [170, 175], dur: 500 },
+  ]),
 ];
 
 // Collect scene: the toolbar popup's Make PDF button.
 const MAKE_PDF: [number, number] = [488, 178];
 
 const COLLECT: ExtFrame[] = [
-  { cursor: [470, 300], dur: 600 },
-  ...rightClick(118, 168, 3, {}),
-  { cursor: [118, 168], badge: 1, dur: 500 },
-  ...rightClick(296, 168, 3, { badge: 1 }).map((f, i) => (i === 0 ? { ...f, dur: 600 } : f)),
-  { cursor: [296, 168], badge: 2, dur: 500 },
-  { cursor: EXT_ICON, badge: 2, dur: 700 },
-  { cursor: EXT_ICON, badge: 2, pressed: true, dur: 140 },
-  { cursor: EXT_ICON, badge: 2, popup: "list", dur: 500 },
-  { cursor: MAKE_PDF, badge: 2, popup: "list", hoverButton: true, dur: 650 },
-  { cursor: MAKE_PDF, badge: 2, popup: "list", hoverButton: true, pressed: true, dur: 140 },
-  { cursor: MAKE_PDF, badge: 2, popup: "making", dur: 900 },
-  { cursor: MAKE_PDF, downloaded: true, toast: { text: msg("Saved {{name}} to your Downloads folder."), vars: { name: "images.pdf" } }, dur: 2800 },
-  { cursor: MAKE_PDF, dur: 500 },
+  { cursor: [470, 300], step: 0, dur: 600 },
+  ...rightClick(118, 168, 3, {}, 0),
+  { cursor: [118, 168], badge: 1, step: 0, dur: 500 },
+  ...rightClick(296, 168, 3, { badge: 1 }, 0).map((f, i) => (i === 0 ? { ...f, dur: 600 } : f)),
+  { cursor: [296, 168], badge: 2, step: 0, dur: 500 },
+  ...inStep<ExtFrame>(1, [
+    { cursor: EXT_ICON, badge: 2, dur: 700 },
+    { cursor: EXT_ICON, badge: 2, pressed: true, dur: 140 },
+    { cursor: EXT_ICON, badge: 2, popup: "list", dur: 700 },
+  ]),
+  ...inStep<ExtFrame>(2, [
+    { cursor: MAKE_PDF, badge: 2, popup: "list", hoverButton: true, dur: 650 },
+    { cursor: MAKE_PDF, badge: 2, popup: "list", hoverButton: true, pressed: true, dur: 140 },
+    { cursor: MAKE_PDF, badge: 2, popup: "making", dur: 900 },
+    { cursor: MAKE_PDF, downloaded: true, toast: { text: msg("Saved {{name}} to your Downloads folder."), vars: { name: "images.pdf" } }, dur: 2800 },
+    { cursor: MAKE_PDF, dur: 500 },
+  ]),
 ];
 
 const SCENES = [
-  { tab: msg("Fit a file to a form"), address: "apply.example.gov/passport", frames: FIT },
-  { tab: msg("Save an image as PDF"), address: "photos.example.com/sunset", frames: SAVE },
-  { tab: msg("Collect images into one PDF"), address: "photos.example.com/trip", frames: COLLECT },
+  {
+    tab: msg("Fit a file to a form"),
+    address: "apply.example.gov/passport",
+    frames: FIT,
+    steps: [
+      msg("On a page with an upload form, click the iLoathePDF button on the toolbar. Fit buttons appear next to the upload fields."),
+      msg("Click Fit beside the field, then choose your photo or PDF."),
+      msg("It shrinks the file to the limits written on the form. Click Put in the form, and the file is in."),
+    ],
+  },
+  {
+    tab: msg("Save an image as PDF"),
+    address: "photos.example.com/sunset",
+    frames: SAVE,
+    steps: [
+      msg("Right-click an image on any page."),
+      msg("Choose iLoathePDF: fit files to forms, then Save image as PDF, JPG or PNG."),
+      msg("The file is saved to your Downloads folder."),
+    ],
+  },
+  {
+    tab: msg("Collect images into one PDF"),
+    address: "photos.example.com/trip",
+    frames: COLLECT,
+    steps: [
+      msg("Right-click each image you want and choose Add image to PDF. The number on the button counts them."),
+      msg("Click the iLoathePDF button on the toolbar to see them in a list."),
+      msg("Put them in order and click Make PDF. It goes to your Downloads folder."),
+    ],
+  },
 ];
 const SCENE_FRAMES = SCENES.map((s) => s.frames);
-
-function ExtIcon({ size = 16 }: { size?: number }) {
-  return (
-    <span className="grid flex-none place-items-center rounded-[4px] bg-accent text-on-accent" style={{ width: size, height: size }}>
-      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 10 10" aria-hidden="true">
-        <path d="M2.5 1.5h3.5l1.5 1.5v5.5h-5z" fill="none" stroke="currentColor" strokeWidth="1.2" />
-      </svg>
-    </span>
-  );
-}
 
 /** A photo, drawn: sky, sun and hills in one of three palettes. */
 function Picture({ hue, className, style }: { hue: number; className?: string; style?: React.CSSProperties }) {
@@ -172,51 +224,38 @@ function Bars({ widths, className }: { widths: number[]; className?: string }) {
 
 function BrowserChrome({ address, frame }: { address: string; frame: ExtFrame }) {
   return (
-    <>
-      <div className="flex h-[30px] items-end gap-1 bg-surface-3 px-2">
-        <div className="flex h-[24px] w-[190px] items-center gap-2 rounded-t-lg bg-surface px-3">
-          <span className="size-3 rounded-full bg-border-hi" />
-          <span className="h-[6px] w-24 rounded-full bg-surface-3" />
-        </div>
-      </div>
-      <div className="flex h-[36px] items-center gap-2.5 border-b border-border bg-surface px-3 text-faint">
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2L3.5 6l4 4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
-        <div className="flex h-[24px] flex-1 items-center rounded-full bg-surface-2 px-3 font-mono text-[11px] text-muted">{address}</div>
-        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" className="mx-1">
-          <path d="M6 2.5h4v2.5a1.5 1.5 0 1 0 0 0V5h3v3.5h-1.5a1.5 1.5 0 1 0 0 3H13V14H3v-4h1.5a1.5 1.5 0 1 0 0-3H3V5h3z" fill="none" stroke="currentColor" strokeWidth="1.1" />
-        </svg>
-        <span className="relative">
-          <ExtIcon />
-          <AnimatePresence>
-            {frame.badge ? (
-              <motion.span
-                key={frame.badge}
-                initial={{ opacity: 0, transform: "scale(0.6)" }}
-                animate={{ opacity: 1, transform: "scale(1)" }}
-                transition={{ type: "spring", duration: 0.35, bounce: 0.3 }}
-                className="absolute -right-2 -top-1.5 grid h-[13px] min-w-[13px] place-items-center rounded-full bg-[#1a73e8] px-1 font-mono text-[8.5px] font-bold text-white"
-              >
-                {frame.badge}
-              </motion.span>
-            ) : null}
-          </AnimatePresence>
-        </span>
-        <span className="relative grid size-5 place-items-center">
-          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M8 2v8.5M4.5 7l3.5 3.5L11.5 7M3 13.5h10" fill="none" stroke={frame.downloaded ? "#1a73e8" : "currentColor"} strokeWidth="1.5" />
-          </svg>
-          {frame.downloaded ? (
+    <BrowserBar address={address}>
+      <PuzzleIcon className="mx-1" />
+      <span className="relative">
+        <ExtIcon />
+        <AnimatePresence>
+          {frame.badge ? (
             <motion.span
-              initial={{ opacity: 0.6, transform: "scale(0.6)" }}
-              animate={{ opacity: 0, transform: "scale(1.6)" }}
-              transition={{ duration: 0.8, ease: EASE_OUT }}
-              className="absolute inset-0 rounded-full border-2 border-[#1a73e8]"
-            />
+              key={frame.badge}
+              initial={{ opacity: 0, transform: "scale(0.6)" }}
+              animate={{ opacity: 1, transform: "scale(1)" }}
+              transition={{ type: "spring", duration: 0.35, bounce: 0.3 }}
+              className="absolute -right-2 -top-1.5 grid h-[13px] min-w-[13px] place-items-center rounded-full bg-[#1a73e8] px-1 font-mono text-[8.5px] font-bold text-white"
+            >
+              {frame.badge}
+            </motion.span>
           ) : null}
-        </span>
-      </div>
-    </>
+        </AnimatePresence>
+      </span>
+      <span className="relative grid size-5 place-items-center">
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 2v8.5M4.5 7l3.5 3.5L11.5 7M3 13.5h10" fill="none" stroke={frame.downloaded ? "#1a73e8" : "currentColor"} strokeWidth="1.5" />
+        </svg>
+        {frame.downloaded ? (
+          <motion.span
+            initial={{ opacity: 0.6, transform: "scale(0.6)" }}
+            animate={{ opacity: 0, transform: "scale(1.6)" }}
+            transition={{ duration: 0.8, ease: EASE_OUT }}
+            className="absolute inset-0 rounded-full border-2 border-[#1a73e8]"
+          />
+        ) : null}
+      </span>
+    </BrowserBar>
   );
 }
 
@@ -436,13 +475,13 @@ function ImagesPopup({ state, hover }: { state: "list" | "making"; hover?: boole
   );
 }
 
-export function ExtensionDemo() {
+/** The demo, its scene tabs and the written steps, laid out as a page section under `intro`. */
+export function ExtensionDemo({ intro }: { intro: ReactNode }) {
   const { t } = useTranslation();
   const { ref, scene: sceneIndex, frame, setScene } = useDemoLoop(SCENE_FRAMES);
   const scene = SCENES[sceneIndex];
 
-  return (
-    <MotionConfig reducedMotion="user">
+  const demo = (
       <div ref={ref} className="flex w-full max-w-[600px] flex-col gap-3">
         <div
           role="img"
@@ -485,6 +524,15 @@ export function ExtensionDemo() {
         </div>
         <SceneTabs label={t("Pick a demo")} scenes={SCENES.map((s) => t(s.tab))} current={sceneIndex} onPick={setScene} />
       </div>
+  );
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <DemoSection
+        intro={intro}
+        demo={demo}
+        steps={<StepList label={t("Steps")} steps={scene.steps.map((step) => t(step))} active={frame.step ?? 0} />}
+      />
     </MotionConfig>
   );
 }

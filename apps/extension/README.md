@@ -1,5 +1,9 @@
 # iLoathePDF browser extension
 
+Install it from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/gchoicfjhdjggmpjmgjopdklbkfcmhli)
+or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/igmikmgahdniamhadbhkpkhjcmdkhkpc).
+
 A Manifest V3 extension for Chrome and Edge (Firefox works too) that does three
 things, entirely on your computer:
 
