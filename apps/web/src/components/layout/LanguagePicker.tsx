@@ -26,7 +26,7 @@ export function LanguagePicker() {
         stroke="currentColor"
         strokeWidth="1.4"
         aria-hidden="true"
-        className="pointer-events-none absolute left-2.5 text-muted"
+        className="pointer-events-none absolute left-2.5 text-muted max-sm:hidden"
       >
         <circle cx="8" cy="8" r="6.2" />
         <path d="M1.8 8h12.4M8 1.8c1.7 1.8 2.5 3.9 2.5 6.2S9.7 12.4 8 14.2C6.3 12.4 5.5 10.3 5.5 8S6.3 3.6 8 1.8z" />
@@ -36,7 +36,7 @@ export function LanguagePicker() {
         onChange={(e) => {
           if (isLanguageCode(e.target.value)) void setLanguage(e.target.value);
         }}
-        className="h-full cursor-pointer appearance-none rounded-[9px] bg-transparent pl-7.5 pr-7 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="h-full cursor-pointer appearance-none rounded-[9px] bg-transparent pl-3 pr-6.5 text-[13px] sm:pl-7.5 sm:pr-7 font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent"
         style={PICKER_FONT}
       >
         {LANGUAGES.map((l) => (

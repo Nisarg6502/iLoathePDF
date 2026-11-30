@@ -43,7 +43,8 @@ export function SiteHeader() {
 
   return (
     <div className="sticky top-0 z-20 border-b border-border bg-bg">
-      <div className="mx-auto flex h-[62px] max-w-6xl items-center gap-3 px-5 sm:px-8 xl:gap-8">
+      {/* Phone widths: tighter gaps, so the logo, language, theme and menu fit in 375px. */}
+      <div className="mx-auto flex h-[62px] max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-8 xl:gap-8">
         <Link to="/" className="flex flex-none items-center gap-2">
           <LogoMark size={26} />
           <Wordmark className="text-[17px]" />
