@@ -159,6 +159,26 @@ export function FlattenIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function RemoveHiddenDataIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 18 18" fill="none" stroke="var(--tint-x)" strokeWidth="1.5" {...props}>
+      <path d="M4 2.5h6.5L14 6v9.5H4z" strokeLinejoin="round" />
+      <path d="M6.5 9h5M6.5 11.5h5M6.5 14h3" strokeOpacity="0.5" strokeDasharray="1.5 1.5" />
+    </svg>
+  );
+}
+
+export function RepairIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 18 18" fill="none" stroke="var(--tint-y)" strokeWidth="1.5" {...props}>
+      <path
+        d="M12 2.7a3.6 3.6 0 0 0-4 4.9l-5 5a1.6 1.6 0 0 0 2.3 2.3l5-5a3.6 3.6 0 0 0 4.9-4l-2.1 2.1-2-.5-.5-2z"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function TxtToPdfIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 18 18" fill="none" stroke="var(--tint-q)" strokeWidth="1.5" {...props}>

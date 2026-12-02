@@ -37,6 +37,8 @@ DISPATCH: dict[str, str] = {
     "pdf.to_excel": "ops.pdf_to_excel:run",
     "pdf.crop": "ops.pdf_crop:run",
     "pdf.flatten": "ops.pdf_flatten:run",
+    "pdf.clean": "ops.pdf_clean:run",
+    "pdf.repair": "ops.pdf_repair:run",
     "pdf.pdfa": "ops.pdf_pdfa:run",
     "txt.to_pdf": "ops.doc_to_pdf:run_txt",
     "csv.to_pdf": "ops.doc_to_pdf:run_csv",

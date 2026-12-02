@@ -19,7 +19,7 @@ export function Home() {
           <div className="mb-4 flex items-center gap-2">
             <span className="size-1.5 rounded-sm bg-accent" />
             <span className="font-mono text-[10.5px] font-bold tracking-[0.15em] text-muted">
-              {t("TWENTY-THREE TOOLS · ZERO UPLOADS")}
+              {t("TWENTY-FIVE TOOLS · ZERO UPLOADS")}
             </span>
           </div>
           <h1 className="m-0 text-[clamp(38px,4.2vw,58px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">
@@ -113,7 +113,7 @@ export function Home() {
       <div className="border-t border-border bg-surface">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-14">
           <div className="mb-6 flex items-baseline justify-between gap-4">
-            <h2 className="m-0 text-[22px] font-semibold tracking-[-0.025em] sm:text-[26px]">{t("Twenty-three tools, one page each")}</h2>
+            <h2 className="m-0 text-[22px] font-semibold tracking-[-0.025em] sm:text-[26px]">{t("Twenty-five tools, one page each")}</h2>
             <Link to="/tools" className="flex-none whitespace-nowrap text-[13.5px] text-accent">{t("See all →")}</Link>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

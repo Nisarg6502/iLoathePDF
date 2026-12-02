@@ -92,6 +92,8 @@ export const RECIPE_TOOLS: Record<string, ToolSpec> = {
     group: "pdf",
   },
   flatten: { in: "pdf", out: "pdf", count: same, text: keeps, blurb: msg("Bake in form fields and notes"), group: "pdf" },
+  "remove-hidden-data": { in: "pdf", out: "pdf", count: same, text: keeps, blurb: msg("Strip author, history and scripts"), group: "security" },
+  repair: { in: "pdf", out: "pdf", count: same, text: keeps, blurb: msg("Rebuild a damaged file"), group: "pdf" },
   ocr: { in: "pdf", out: "pdf", count: same, text: () => "adds", rasterizes: true, blurb: msg("Make scans searchable"), group: "pdf" },
   pdfa: { in: "pdf", out: "pdf", count: same, text: keeps, blurb: msg("Archive-safe PDF/A"), group: "pdf" },
   protect: { in: "pdf", out: "pdf", count: same, text: keeps, blurb: msg("Add or remove a password"), group: "security" },

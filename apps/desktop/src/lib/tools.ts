@@ -16,6 +16,7 @@ import {
   FileCode,
   FileText,
   EyeOff,
+  Fingerprint,
   FileImage,
   FileOutput,
   FileSpreadsheet,
@@ -31,13 +32,14 @@ import {
   Signature,
   Stamp,
   Table,
+  Wrench,
 } from "lucide-react";
 import { msg } from "@iloathepdf/i18n/msg";
 import type { OpName } from "./jobs";
 
 export type ToolGroup = "pdf" | "image" | "document";
 
-export type Tint = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w";
+export type Tint = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y";
 
 export type OptionValue = string | number | boolean;
 export type OptionValues = Record<string, OptionValue>;
@@ -354,6 +356,38 @@ export const TOOLS: Tool[] = [
     multiple: false,
     ordered: false,
     action: "Flatten PDF",
+    defaults: {},
+  },
+  {
+    id: "remove-hidden-data",
+    path: "/t/remove-hidden-data",
+    title: "Remove hidden data",
+    description: "Strip the author, app details, earlier versions, attached files, scripts and photo locations a PDF carries out of sight.",
+    icon: Fingerprint,
+    group: "pdf",
+    tint: "x",
+    op: "pdf.clean",
+    accepts: ["pdf"],
+    acceptsLabel: "a PDF file",
+    multiple: false,
+    ordered: false,
+    action: "Remove hidden data",
+    defaults: {},
+  },
+  {
+    id: "repair",
+    path: "/t/repair",
+    title: "Repair PDF",
+    description: "Rebuild a damaged PDF that won't open, or opens with errors, into a clean file.",
+    icon: Wrench,
+    group: "pdf",
+    tint: "y",
+    op: "pdf.repair",
+    accepts: ["pdf"],
+    acceptsLabel: "a PDF file",
+    multiple: false,
+    ordered: false,
+    action: "Repair PDF",
     defaults: {},
   },
   {

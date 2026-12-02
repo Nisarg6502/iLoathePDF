@@ -150,7 +150,7 @@ export function Download() {
         <div>
           <span className="font-mono text-[10.5px] font-bold tracking-[0.15em] text-accent">{t("WINDOWS · MACOS")}</span>
           <h1 className="mt-4 text-[40px] font-semibold leading-[1.05] tracking-[-0.035em]">
-            {t("All twenty-two tools, with no browser in the way.")}
+            {t("All twenty-four tools, with no browser in the way.")}
           </h1>
           <p className="mt-4 max-w-[48ch] text-base leading-relaxed text-muted">
             {t("Bigger files, whole folders at once, output saved where you want it. Your files never touch the network. The only network feature is an optional update check, off until you switch it on.")}

@@ -92,7 +92,7 @@ Once it has run, right-click PDFs, images or ZIP files in Finder and open
 Both share the same rule: your files never leave the machine they're opened
 on. Pick whichever fits — there's no reason to pick only one.
 
-## The twenty-two tools
+## The twenty-four tools
 
 | Tool | What it does |
 | --- | --- |
@@ -111,6 +111,8 @@ on. Pick whichever fits — there's no reason to pick only one.
 | Convert images | PNG, JPG and WebP any direction — and HEIC off an iPhone |
 | Crop PDF | Trim the margins off every page, or just the pages you pick |
 | Flatten PDF | Bake form fields and annotations into the page so they can't be edited |
+| Remove hidden data | Strip the author, app details, earlier saved versions, attached files, scripts and the camera details and GPS location inside photos, leaving the visible page untouched |
+| Repair PDF | Rebuild a damaged PDF that won't open, or opens with errors, into a clean file |
 | PDF to PDF/A | Convert to PDF/A-2b for archiving — desktop only, best-effort (not run through a validator) |
 | PDF Reader | Scroll, zoom and search a PDF without leaving the app |
 | PDF Scanner | Clean up photos of paper (enhanced, or black and white that ignores shadows) into one PDF |
@@ -147,7 +149,7 @@ pick a recipe, get the final result, with no per-step configuration:
 Compress), **Flatten PDF** (PDF to Images → Images to PDF), and
 **Merge → Extract Tables** (desktop only, since it ends in PDF to Excel).
 Recipes aren't a general pipeline builder and aren't counted among the
-twenty-two tools above — they're compositions of existing tools, reusing each
+twenty-four tools above — they're compositions of existing tools, reusing each
 one's own default settings.
 
 ## How it's built

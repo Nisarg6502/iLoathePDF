@@ -18,6 +18,8 @@ import {
   PdfToExcelIcon,
   CropIcon,
   FlattenIcon,
+  RemoveHiddenDataIcon,
+  RepairIcon,
   TxtToPdfIcon,
   CsvToPdfIcon,
   HtmlToPdfIcon,
@@ -60,6 +62,10 @@ const CropOptions = lazyComponent(() => import("./options/CropOptions").then((m)
 const cropEngine = lazyEngine(() => import("@/engines/crop").then((m) => m.cropEngine));
 const FlattenOptions = lazyComponent(() => import("./options/FlattenOptions").then((m) => m.FlattenOptions));
 const flattenEngine = lazyEngine(() => import("@/engines/flatten").then((m) => m.flattenEngine));
+const RemoveHiddenDataOptions = lazyComponent(() => import("./options/RemoveHiddenDataOptions").then((m) => m.RemoveHiddenDataOptions));
+const removeHiddenDataEngine = lazyEngine(() => import("@/engines/removeHiddenData").then((m) => m.removeHiddenDataEngine));
+const RepairOptions = lazyComponent(() => import("./options/RemoveHiddenDataOptions").then((m) => m.RepairOptions));
+const repairEngine = lazyEngine(() => import("@/engines/repair").then((m) => m.repairEngine));
 const TxtToPdfOptions = lazyComponent(() => import("./options/DocToPdfOptions").then((m) => m.TxtToPdfOptions));
 const CsvToPdfOptions = lazyComponent(() => import("./options/DocToPdfOptions").then((m) => m.CsvToPdfOptions));
 const HtmlToPdfOptions = lazyComponent(() => import("./options/DocToPdfOptions").then((m) => m.HtmlToPdfOptions));
@@ -99,6 +105,8 @@ export const TOOLS: ToolConfig[] = [
   { slug: "pdf-to-excel", name: "PDF to Excel", description: "Extract tables from a PDF into a real, editable spreadsheet.", category: "pdf", Icon: PdfToExcelIcon, accept: [".pdf"], multiple: false, defaultOptions: {}, OptionsPanel: PdfToExcelOptions, engine: desktopOnlyEngine, status: "desktop-only", tint: "m", desktopOnlyNote: "This tool needs a local table-extraction engine that isn't available in a browser yet — it's desktop-only for now." },
   { slug: "crop", name: "Crop PDF", description: "Trim the margins off every page, or just the pages you pick.", category: "pdf", Icon: CropIcon, accept: [".pdf"], multiple: false, defaultOptions: { top: 0, right: 0, bottom: 0, left: 0, pages: "" }, OptionsPanel: CropOptions, engine: cropEngine, status: "live", tint: "o" },
   { slug: "flatten", name: "Flatten PDF", description: "Bake form fields and annotations into the page so they can't be edited.", category: "pdf", Icon: FlattenIcon, accept: [".pdf"], multiple: false, defaultOptions: {}, OptionsPanel: FlattenOptions, engine: flattenEngine, status: "live", tint: "p" },
+  { slug: "remove-hidden-data", name: "Remove hidden data", description: "Strip the author, app details, earlier versions, attached files, scripts and photo locations a PDF carries out of sight.", category: "pdf", Icon: RemoveHiddenDataIcon, accept: [".pdf"], multiple: false, defaultOptions: {}, OptionsPanel: RemoveHiddenDataOptions, engine: removeHiddenDataEngine, status: "live", tint: "x" },
+  { slug: "repair", name: "Repair PDF", description: "Rebuild a damaged PDF that won't open, or opens with errors, into a clean file.", category: "pdf", Icon: RepairIcon, accept: [".pdf"], multiple: false, defaultOptions: {}, OptionsPanel: RepairOptions, engine: repairEngine, status: "live", tint: "y" },
   { slug: "txt-to-pdf", name: "TXT to PDF", description: "Turn plain-text files into PDFs, one PDF per file.", category: "document", Icon: TxtToPdfIcon, accept: [".txt", ".text", ".log"], multiple: true, defaultOptions: { page_size: "a4", orientation: "portrait", margin_mm: 20, font: "sans", font_size: 11 }, OptionsPanel: TxtToPdfOptions, engine: txtToPdfEngine, status: "live", tint: "q" },
   { slug: "csv-to-pdf", name: "CSV to PDF", description: "Lay a CSV out as a table, with the header repeated on every page.", category: "document", Icon: CsvToPdfIcon, accept: [".csv", ".tsv"], multiple: true, defaultOptions: { page_size: "a4", orientation: "auto", margin_mm: 15 }, OptionsPanel: CsvToPdfOptions, engine: csvToPdfEngine, status: "live", tint: "r" },
   { slug: "html-to-pdf", name: "HTML to PDF", description: "Convert simple HTML pages (headings, lists, tables) into PDFs.", category: "document", Icon: HtmlToPdfIcon, accept: [".html", ".htm"], multiple: true, defaultOptions: { page_size: "a4", orientation: "portrait", margin_mm: 20, font_size: 11 }, OptionsPanel: HtmlToPdfOptions, engine: htmlToPdfEngine, status: "live", tint: "s" },

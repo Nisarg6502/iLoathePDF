@@ -72,6 +72,10 @@ export function stepSummary(step: RecipeStep, defaults: Options): string {
       return tr("English text layer");
     case "flatten":
       return tr("Forms and notes baked in");
+    case "remove-hidden-data":
+      return tr("Author, history, scripts and photo locations removed");
+    case "repair":
+      return tr("Rebuilt into a clean file");
     case "pdfa":
       return "PDF/A-2b";
     case "pdf-to-excel":

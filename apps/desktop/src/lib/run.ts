@@ -14,7 +14,7 @@ import {
 import { resolveOutputDir } from "./settings";
 import { isAbsolutePath, joinPath, safeFileStem, stripExt } from "./utils";
 import type { OptionValues, Tool } from "./tools";
-import type { SignElementParams } from "./jobs";
+import type { ResultOf, SignElementParams } from "./jobs";
 import type { PickedFile } from "@/components/FileDropZone";
 import type { PdfPageItem } from "@/components/PageThumbnailGrid";
 import type { CompressionSummary } from "@/components/ResultCard";
@@ -303,6 +303,33 @@ export async function execute(
       };
     }
 
+    case "pdf.clean": {
+      const r = await runJob(
+        "pdf.clean",
+        { input: first.path, output: await place(`${base}-clean.pdf`) },
+        opts,
+      );
+      return { outputs: [{ path: r.output, bytes: r.bytes }], summary: cleanSummary(r) };
+    }
+
+    case "pdf.repair": {
+      const r = await runJob(
+        "pdf.repair",
+        { input: first.path, output: await place(`${base}-repaired.pdf`) },
+        opts,
+      );
+      const pages = tr("{{count}} pages", { count: r.pages });
+      return {
+        outputs: [{ path: r.output, bytes: r.bytes }],
+        summary:
+          r.engine === "ghostscript"
+            ? tr("Rebuilt from what could be read ({{pages}}). Form fields and links may not have survived.", { pages })
+            : r.problems === 0
+              ? tr("No damage found. Saved a freshly rebuilt copy ({{pages}}).", { pages })
+              : tr("Fixed {{count}} problems and rebuilt the file ({{pages}}).", { count: r.problems, pages }),
+      };
+    }
+
     case "scan.to_pdf": {
       const r = await runJob(
         "scan.to_pdf",
@@ -488,6 +515,26 @@ export async function execute(
     default:
       throw new JobError("BAD_PARAMS", `No runner wired for ${op}`);
   }
+}
+
+/** "Removed: author, app and date details, 2 attached files, ..." Same wording as the web app. */
+function cleanSummary(r: ResultOf<"pdf.clean">): string {
+  const parts: string[] = [];
+  if (r.info) parts.push(tr("author, app and date details"));
+  if (r.xmp > 0) parts.push(tr("{{count}} XMP metadata blocks", { count: r.xmp }));
+  if (r.attachments > 0) parts.push(tr("{{count}} attached files", { count: r.attachments }));
+  if (r.scripts > 0) parts.push(tr("{{count}} scripts and automatic actions", { count: r.scripts }));
+  if (r.app_data + r.thumbnails > 0) parts.push(tr("{{count}} hidden previews and app-data blocks", { count: r.app_data + r.thumbnails }));
+  if (r.photos > 0) {
+    parts.push(
+      r.photos_with_location > 0
+        ? tr("camera details from {{count}} photos, {{located}} with a GPS location", { count: r.photos, located: r.photos_with_location })
+        : tr("camera details from {{count}} photos", { count: r.photos }),
+    );
+  }
+  if (r.earlier_versions > 0) parts.push(tr("{{count}} earlier versions of the file", { count: r.earlier_versions }));
+  if (parts.length === 0) return tr("No hidden data found. Saved a fresh copy anyway.");
+  return tr("Removed: {{list}}.", { list: parts.join(", ") });
 }
 
 function dataUrlToBase64(dataUrl: string): string {
