@@ -19,6 +19,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "0.14.0",
+    date: "2026-12-02",
+    highlights: [
+      "Remove hidden data: strips what a PDF carries besides its pages: author, app and date details, XMP metadata, attached files, scripts and automatic actions, hidden previews, earlier versions of the file, and the camera details and GPS location inside its photos. The summary says what was found.",
+      "Repair PDF: rebuilds a damaged or truncated PDF into a clean file that opens everywhere. When the structure is too broken to rebuild, Ghostscript redraws the pages instead.",
+      "Both tools also work as steps in recipes.",
+    ],
+  },
+  {
     version: "0.13.0",
     date: "2026-11-26",
     highlights: [
