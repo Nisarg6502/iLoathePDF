@@ -9,7 +9,7 @@ const ESTIMATE_DEBOUNCE_MS = 400;
 type EstimateState =
   | { status: "idle" }
   | { status: "working" }
-  | { status: "ready"; estimatedBytes: number; originalBytes: number; pageCount: number; sampledPages: number }
+  | { status: "ready"; estimatedBytes: number; originalBytes: number; pageCount: number }
   | { status: "error"; message: string };
 
 export function CompressOptions({ options, onChange, disabled, files }: OptionsPanelProps) {
@@ -69,21 +69,21 @@ export function CompressOptions({ options, onChange, disabled, files }: OptionsP
         {estimate.status === "error" && <>{t("Can't estimate: {{message}}", { message: estimate.message })}</>}
         {estimate.status === "ready" && (
           <>
-            <strong>≈ {formatBytes(estimate.estimatedBytes)}</strong>
+            <strong>{formatBytes(estimate.estimatedBytes)}</strong>
             {percentSmaller(estimate.originalBytes, estimate.estimatedBytes) > 0 ? (
               <>{t(", about {{percent}}% smaller than {{bytes}}", { percent: percentSmaller(estimate.originalBytes, estimate.estimatedBytes), bytes: formatBytes(estimate.originalBytes) })}</>
             ) : (
               <>{t(", not smaller than the {{bytes}} you have — try a lower DPI", { bytes: formatBytes(estimate.originalBytes) })}</>
             )}
             <div className="mt-1 text-[11.5px] opacity-80">
-              {t("Estimate, from rendering {{sampled}} of {{pages}} at {{dpi}} DPI. The real size can differ.", { sampled: estimate.sampledPages, pages: t("{{count}} pages", { count: estimate.pageCount }), dpi })}
+              {t("Worked out by compressing the whole file ({{pages}}) at {{dpi}} DPI, so this is the size you'll get.", { pages: t("{{count}} pages", { count: estimate.pageCount }), dpi })}
             </div>
           </>
         )}
       </div>
 
       <div className="rounded-lg bg-accent-soft p-3 text-[11.5px] leading-relaxed text-on-accent">
-        {t("Preview engine: pages are rasterized, so this trades away selectable text for now. The desktop app's Ghostscript engine keeps text selectable — see the Download page.")}
+        {t("Text, fonts and drawings stay exactly as they are, so text stays selectable. Photos and scans are recompressed and scaled down to this DPI.")}
       </div>
     </div>
   );

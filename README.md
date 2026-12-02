@@ -83,7 +83,7 @@ Once it has run, right-click PDFs, images or ZIP files in Finder and open
 | **File size limits** | Disk-bound | ~200 MB (browser memory) |
 | **Batch / whole folders** | Yes | No |
 | **Networking code** | One optional update check, off by default; never touches your files | None — verify in DevTools → Network |
-| **Compress quality** | Full (Ghostscript) | Preview (rasterizes pages, no selectable text yet) |
+| **Compress** | Ghostscript: shrinks photos, fonts and drawings | Shrinks photos and scans; text, fonts and drawings are kept as they are |
 | **HEIC → JPG** | Yes | Preview badge (decoder not wired up yet) |
 | **PDF to Excel** | Yes | No — no client-side library extracts tables well enough |
 | **PDF to PDF/A** | Yes (Ghostscript) | No — needs Ghostscript |
@@ -121,9 +121,9 @@ on. Pick whichever fits — there's no reason to pick only one.
 | HTML to PDF | Simple HTML pages — headings, lists, tables — to PDFs |
 | ZIP to PDF | The images, PDFs and text files inside a ZIP, joined into one PDF |
 
-On the web app, Compress and the HEIC direction of Convert Images carry a
-visible **Preview** badge: real files go in and real processing happens, but
-the output isn't yet full quality — see the table above. PDF to Excel and PDF
+On the web app, the HEIC direction of Convert Images carries a visible
+**Preview** badge: real files go in and real processing happens, but the
+output isn't yet full quality — see the table above. PDF to Excel and PDF
 to PDF/A are desktop only — no client-side library extracts tables well enough,
 and PDF/A needs Ghostscript — so they show on the web as disabled cards
 pointing to the download. Every other tool is live in both the desktop app and

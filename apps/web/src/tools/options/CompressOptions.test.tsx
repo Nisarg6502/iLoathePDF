@@ -15,15 +15,13 @@ describe("CompressOptions", () => {
     expect(screen.getByTestId("size-estimate")).toHaveTextContent(/add a pdf/i);
   });
 
-  it("shows a labelled size estimate that updates when the DPI slider moves", async () => {
+  it("shows the size the file will come out at, and updates when the DPI slider moves", async () => {
     const bytes = await makeTestPdf(2);
     const file = new File([bytes as BlobPart], "in.pdf", { type: "application/pdf" });
     render(<Harness files={[file]} />);
 
     const box = screen.getByTestId("size-estimate");
-    await waitFor(() => expect(box).toHaveTextContent(/≈/), { timeout: 8000 });
-    expect(box).toHaveTextContent(/estimate/i);
-    expect(box).toHaveTextContent(/96 DPI/);
+    await waitFor(() => expect(box).toHaveTextContent(/compressing the whole file \(2 pages\) at 96 DPI/), { timeout: 8000 });
 
     fireEvent.change(screen.getByLabelText("Image DPI"), { target: { value: "200" } });
     await waitFor(() => expect(box).toHaveTextContent(/200 DPI/), { timeout: 8000 });
