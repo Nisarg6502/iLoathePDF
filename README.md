@@ -129,10 +129,12 @@ and PDF/A needs Ghostscript — so they show on the web as disabled cards
 pointing to the download. Every other tool is live in both the desktop app and
 the browser, with a few differences worth knowing:
 
-- **Text to PDF (TXT, CSV, HTML, ZIP):** the web app draws with the PDF
-  standard fonts, so characters outside Latin-1 (Hindi, Arabic, emoji) become
+- **Text to PDF (TXT, CSV, HTML, ZIP):** the web app draws English, Hindi,
+  Marathi and Kannada in full (conjuncts and vowel signs shaped properly), plus
+  accented Latin letters such as Ł or ā, loading Noto fonts only when a file
+  needs them. Other scripts (Arabic, Chinese, emoji, Tamil and the rest) become
   `?` and the result says how many. The desktop app uses a system font with
-  wider coverage, though scripts that need shaping are still unsupported.
+  wider coverage, but it doesn't shape Indian scripts yet.
 - **PDF Reader:** the web reader has a selectable text layer and highlights
   search hits; the desktop reader draws pages as images, so it can search but
   not select text.
