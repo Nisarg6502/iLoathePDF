@@ -321,7 +321,7 @@
   "e.g. Exam form photo": "उदा. परीक्षा अर्जाचा फोटो",
   "e.g. Photos of marksheets into one PDF under 300 KB": "उदा. गुणपत्रिकांचे फोटो 300 KB पेक्षा कमी एका PDF मध्ये",
   "Each file becomes its own PDF, saved next to the original.": "प्रत्येक फाइलची वेगळी PDF बनते, मूळ फाइलच्या शेजारी सेव्ह होते.",
-  "Each file becomes its own PDF. Characters outside Latin-1 (Hindi, Arabic, emoji) can't be drawn in the browser; the desktop app handles more.": "प्रत्येक फाइलची वेगळी PDF बनते. Latin-1 बाहेरची अक्षरे (हिंदी, अरबी, इमोजी) ब्राउझरमध्ये काढता येत नाहीत; डेस्कटॉप अ‍ॅप अधिक हाताळते.",
+  "Each file becomes its own PDF. English, Hindi, Marathi and Kannada are drawn in full; Arabic, Chinese, emoji and other scripts can't be drawn in the browser yet.": "प्रत्येक फाइलची वेगळी PDF बनते. इंग्रजी, हिंदी, मराठी आणि कन्नड पूर्णपणे काढले जातात; अरबी, चिनी, इमोजी आणि इतर लिपी अजून ब्राउझरमध्ये काढता येत नाहीत.",
   "Each one runs right here — pick a tool, drop a file, get a file. Twenty-two of the desktop app's twenty-four tools work in the browser, plus Compress images, which is browser-only for now; PDF to Excel and PDF to PDF/A need the desktop build.": "प्रत्येक टूल इथेच चालते: टूल निवडा, फाइल टाका, फाइल मिळवा. डेस्कटॉप अ‍ॅपच्या चोवीसपैकी बावीस टूल ब्राउझरमध्ये चालतात, शिवाय इमेज कॉम्प्रेस, जे सध्या फक्त ब्राउझरमध्ये आहे; PDF ते Excel आणि PDF ते PDF/A साठी डेस्कटॉप अ‍ॅप लागते.",
   "Each page is rendered into its own image file.": "प्रत्येक पान स्वतःच्या इमेज फाइलमध्ये बदलले जाते.",
   "Each side is trimmed by a percentage of the page. Cropped-out content stays inside the file, hidden — use Redact to remove it for good.": "प्रत्येक बाजू पानाच्या ठरावीक टक्क्यांनी कापली जाते. कापलेला भाग फाइलमध्ये लपून राहतो: तो कायमचा काढण्यासाठी रिडॅक्ट वापरा.",

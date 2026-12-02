@@ -6,7 +6,7 @@ type Kind = "txt" | "csv" | "html" | "zip";
 const input = "rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm";
 
 const NOTES: Record<Kind, string> = {
-  txt: msg("Each file becomes its own PDF. Characters outside Latin-1 (Hindi, Arabic, emoji) can't be drawn in the browser; the desktop app handles more."),
+  txt: msg("Each file becomes its own PDF. English, Hindi, Marathi and Kannada are drawn in full; Arabic, Chinese, emoji and other scripts can't be drawn in the browser yet."),
   csv: msg("The delimiter is detected for you, and the header row repeats on every page. Wide tables switch to landscape on Auto."),
   html: msg("Headings, paragraphs, lists, tables and preformatted text are kept. Scripts, styles and images are ignored."),
   zip: msg("Entries are joined in filename order. Images, PDFs and .txt files are used; anything else is skipped."),

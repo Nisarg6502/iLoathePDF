@@ -4,11 +4,15 @@
  * desktop: flow blocks of text and tables onto A4 or Letter pages.
  *
  * pdf-lib's built-in fonts only encode WinAnsi (Latin-1 plus typographic
- * punctuation). Characters outside that set cannot be drawn, so they are
+ * punctuation). Devanagari, Kannada and Latin Extended letters are drawn with
+ * Noto fonts instead (see scriptFonts.ts), loaded only when the document has
+ * them, and shaped so conjuncts and vowel signs come out right. Anything
+ * neither covers (Arabic, Chinese, emoji, other Indian scripts for now) is
  * replaced with "?" and counted, so the tool can tell the person instead of
  * silently losing text.
  */
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { isJoiner, loadFontkit, loadScriptFont, scriptOf, type Script } from "./scriptFonts";
 
 export interface Run {
   text: string;
@@ -49,13 +53,27 @@ const PAGE_SIZES = { a4: [595.28, 841.89], letter: [612, 792] } as const;
 const GRAY = rgb(0.3, 0.3, 0.3);
 const GRID = rgb(0.7, 0.7, 0.7);
 
+interface ScriptFont {
+  regular: PDFFont;
+  bold: PDFFont;
+  chars: Set<number>;
+}
+
 interface Fonts {
   regular: PDFFont;
   bold: PDFFont;
   italic: PDFFont;
   boldItalic: PDFFont;
   mono: PDFFont;
+  /** What the standard fonts can encode. */
   supported: Set<number>;
+  scripts: Partial<Record<Script, ScriptFont>>;
+}
+
+/** A stretch of text drawn in one font. */
+interface Piece {
+  text: string;
+  font: PDFFont;
 }
 
 interface Word {
@@ -69,7 +87,7 @@ export function mmToPt(mm: number): number {
   return (mm * 72) / 25.4;
 }
 
-async function loadFonts(doc: PDFDocument, mono: boolean): Promise<Fonts> {
+async function loadFonts(doc: PDFDocument, mono: boolean, needed: Set<Script>): Promise<Fonts> {
   const [regular, bold, italic, boldItalic] = mono
     ? await Promise.all([
         doc.embedFont(StandardFonts.Courier),
@@ -84,7 +102,43 @@ async function loadFonts(doc: PDFDocument, mono: boolean): Promise<Fonts> {
         doc.embedFont(StandardFonts.HelveticaBoldOblique),
       ]);
   const monoFont = mono ? regular : await doc.embedFont(StandardFonts.Courier);
-  return { regular, bold, italic, boldItalic, mono: monoFont, supported: new Set(regular.getCharacterSet()) };
+  const scripts: Partial<Record<Script, ScriptFont>> = {};
+  if (needed.size > 0) {
+    doc.registerFontkit(await loadFontkit());
+    for (const script of needed) {
+      const [r, b] = await Promise.all([loadScriptFont(script, false), loadScriptFont(script, true)]);
+      // Subset: only the glyphs the document uses go into the PDF.
+      const [scriptRegular, scriptBold] = await Promise.all([doc.embedFont(r, { subset: true }), doc.embedFont(b, { subset: true })]);
+      scripts[script] = { regular: scriptRegular, bold: scriptBold, chars: new Set(scriptRegular.getCharacterSet()) };
+    }
+  }
+  return { regular, bold, italic, boldItalic, mono: monoFont, supported: new Set(regular.getCharacterSet()), scripts };
+}
+
+/** Every script in the document that needs a font of its own. */
+function scriptsIn(blocks: Block[]): Set<Script> {
+  const found = new Set<Script>();
+  const scan = (text: string) => {
+    for (const ch of text) {
+      const script = scriptOf(ch.codePointAt(0) ?? 0);
+      if (script) found.add(script);
+    }
+  };
+  for (const block of blocks) {
+    if (block.type === "text") block.runs.forEach((r) => scan(r.text));
+    else if (block.type === "pre") block.lines.forEach(scan);
+    else if (block.type === "table") block.rows.forEach((row) => row.forEach((cell) => cell.forEach((r) => scan(r.text))));
+  }
+  return found;
+}
+
+let segmenter: Intl.Segmenter | null | undefined;
+/** User-perceived characters, so a vowel sign is never split from its consonant. */
+function graphemes(text: string): string[] {
+  if (segmenter === undefined) {
+    segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+  }
+  return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : Array.from(text);
 }
 
 class Writer {
@@ -130,7 +184,7 @@ class Writer {
     for (const ch of text.replace(/\t/g, "    ")) {
       const cp = ch.codePointAt(0) ?? 0;
       if (cp < 32 || cp === 127) continue;
-      if (this.supported(cp)) out += ch;
+      if (this.supported(cp) || this.scriptFontFor(cp)) out += ch;
       else if (cp === 0xa0 || (cp >= 0x2000 && cp <= 0x200a)) out += " ";
       else if (cp === 0x200b || cp === 0xfeff) continue;
       else {
@@ -143,6 +197,46 @@ class Writer {
 
   private supported(cp: number): boolean {
     return this.fonts.supported.has(cp);
+  }
+
+  private scriptFontFor(cp: number): ScriptFont | undefined {
+    const script = scriptOf(cp);
+    if (script) {
+      const font = this.fonts.scripts[script];
+      return font?.chars.has(cp) ? font : undefined;
+    }
+    if (isJoiner(cp)) return Object.values(this.fonts.scripts).find((f) => f.chars.has(cp));
+    return undefined;
+  }
+
+  /**
+   * Split cleaned text into stretches of one font: the standard font for what
+   * it can encode, a script font for the rest. Joiners stay with the stretch
+   * they sit in, so shaping sees them.
+   */
+  pieces(text: string, base: PDFFont, bold: boolean): Piece[] {
+    const out: Piece[] = [];
+    for (const ch of text) {
+      const cp = ch.codePointAt(0) ?? 0;
+      let font = base;
+      if (!this.supported(cp)) {
+        const previous = out[out.length - 1];
+        const scriptFont = isJoiner(cp) && previous && previous.font !== base ? undefined : this.scriptFontFor(cp);
+        font = scriptFont ? (bold ? scriptFont.bold : scriptFont.regular) : previous?.font ?? base;
+      }
+      const last = out[out.length - 1];
+      if (last && last.font === font) last.text += ch;
+      else out.push({ text: ch, font });
+    }
+    return out;
+  }
+
+  private scriptFontHasSpace(font: PDFFont): boolean {
+    return Object.values(this.fonts.scripts).some((f) => (f.regular === font || f.bold === font) && f.chars.has(32));
+  }
+
+  measure(pieces: Piece[], size: number): number {
+    return pieces.reduce((sum, p) => sum + p.font.widthOfTextAtSize(p.text, size), 0);
   }
 
   fontFor(run: { bold?: boolean; italic?: boolean }): PDFFont {
@@ -166,7 +260,8 @@ class Writer {
     };
 
     for (const run of runs) {
-      const font = this.fontFor({ bold: baseBold || run.bold, italic: run.italic });
+      const bold = baseBold || !!run.bold;
+      const font = this.fontFor({ bold, italic: run.italic });
       const pieces = this.clean(run.text.replace(/\r/g, "").replace(/\t/g, "    ")).split(/(\n)/);
       for (const piece of pieces) {
         if (piece === "\n") {
@@ -179,22 +274,32 @@ class Writer {
           const isSpace = token.trim() === "";
           const text = isSpace && !preserveSpaces ? " " : token;
           if (isSpace && line.length === 0 && !preserveSpaces) continue;
-          const width = font.widthOfTextAtSize(text, size);
+          // A space after script text is drawn in that script's font: drawn,
+          // not skipped, so copying text out of the PDF keeps the word break.
+          const previous = line[line.length - 1]?.font;
+          const spaceFont = previous && previous !== font && this.scriptFontHasSpace(previous) ? previous : font;
+          const parts = isSpace ? [{ text, font: spaceFont }] : this.pieces(text, font, bold);
+          const width = this.measure(parts, size);
+          const push = (ps: Piece[]) => {
+            for (const p of ps) {
+              const w = p.font.widthOfTextAtSize(p.text, size);
+              line.push({ text: p.text, font: p.font, width: w, space: isSpace });
+              lineWidth += w;
+            }
+          };
           if (!isSpace && width > maxWidth) {
-            // A single word wider than the line: break it by character.
+            // A single word wider than the line: break it between characters
+            // (whole graphemes, so an Indian-script syllable stays together).
             let chunk = "";
-            for (const ch of text) {
-              if (font.widthOfTextAtSize(chunk + ch, size) > maxWidth - lineWidth && chunk) {
-                line.push({ text: chunk, font, width: font.widthOfTextAtSize(chunk, size), space: false });
+            for (const g of graphemes(text)) {
+              if (chunk && this.measure(this.pieces(chunk + g, font, bold), size) > maxWidth - lineWidth) {
+                push(this.pieces(chunk, font, bold));
                 endLine();
                 chunk = "";
               }
-              chunk += ch;
+              chunk += g;
             }
-            if (chunk) {
-              line.push({ text: chunk, font, width: font.widthOfTextAtSize(chunk, size), space: false });
-              lineWidth += font.widthOfTextAtSize(chunk, size);
-            }
+            if (chunk) push(this.pieces(chunk, font, bold));
             continue;
           }
           if (lineWidth + width > maxWidth && line.length > 0 && !isSpace) {
@@ -204,8 +309,7 @@ class Writer {
             endLine();
             continue;
           }
-          line.push({ text, font, width, space: isSpace });
-          lineWidth += width;
+          push(parts);
         }
       }
     }
@@ -261,13 +365,18 @@ class Writer {
     const charWidth = this.fonts.mono.widthOfTextAtSize("M", monoSize);
     const perLine = Math.max(1, Math.floor(this.contentWidth / charWidth));
     for (const raw of lines) {
-      const cleaned = this.clean(raw);
+      const cleaned = graphemes(this.clean(raw));
       const chunks: string[] = [];
-      for (let i = 0; i < Math.max(cleaned.length, 1); i += perLine) chunks.push(cleaned.slice(i, i + perLine));
+      for (let i = 0; i < Math.max(cleaned.length, 1); i += perLine) chunks.push(cleaned.slice(i, i + perLine).join(""));
       for (const chunk of chunks) {
         this.ensure(leading);
         this.y -= leading;
-        if (chunk.trim()) this.page!.drawText(chunk, { x: this.margin, y: this.y + leading * 0.25, size: monoSize, font: this.fonts.mono });
+        if (!chunk.trim()) continue;
+        let x = this.margin;
+        for (const piece of this.pieces(chunk, this.fonts.mono, false)) {
+          if (piece.text.trim()) this.page!.drawText(piece.text, { x, y: this.y + leading * 0.25, size: monoSize, font: piece.font });
+          x += piece.font.widthOfTextAtSize(piece.text, monoSize);
+        }
       }
     }
     this.y -= size * 0.6;
@@ -351,7 +460,7 @@ export async function layoutDocument(blocks: Block[], opts: LayoutOptions): Prom
   if (opts.title) doc.setTitle(opts.title);
   const [w, h] = PAGE_SIZES[opts.pageSize];
   const [width, height] = opts.landscape ? [h, w] : [w, h];
-  const writer = new Writer(doc, await loadFonts(doc, !!opts.mono), width, height, opts.marginPt);
+  const writer = new Writer(doc, await loadFonts(doc, !!opts.mono, scriptsIn(blocks)), width, height, opts.marginPt);
 
   for (const block of blocks) {
     switch (block.type) {

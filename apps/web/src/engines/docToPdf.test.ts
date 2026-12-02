@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PDFDocument } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import * as pdfjsLib from "pdfjs-dist";
 import { zipSync, strToU8 } from "fflate";
 import { csvToPdfEngine, htmlToPdfEngine, txtToPdfEngine, uniqueName } from "./docToPdf";
@@ -25,6 +25,15 @@ async function pages(blob: Blob): Promise<string[]> {
 }
 
 const allText = async (blob: Blob) => (await pages(blob)).join("\n");
+
+/** BaseFont of every font dictionary in the file. */
+async function fontNames(blob: Blob): Promise<string[]> {
+  const doc = await PDFDocument.load(await blob.arrayBuffer());
+  return doc.context
+    .enumerateIndirectObjects()
+    .map(([, o]) => (o instanceof PDFDict ? o.lookupMaybe(PDFName.of("BaseFont"), PDFName)?.decodeText() : undefined))
+    .filter((n): n is string => !!n);
+}
 
 describe("txtToPdfEngine", () => {
   it("makes one PDF per file, named after it, with the text", async () => {
@@ -61,8 +70,47 @@ describe("txtToPdfEngine", () => {
     expect(await allText(ok.files[0].blob)).toContain("café");
     expect(ok.summary).not.toContain("?");
 
-    const hindi = await txtToPdfEngine({ files: [textFile("h.txt", "ok नमस्ते")], options: {} });
-    expect(hindi.summary).toContain("6 characters the PDF fonts can't draw"); // six Devanagari code points
+    const arabic = await txtToPdfEngine({ files: [textFile("a.txt", "ok مرحبا")], options: {} });
+    expect(arabic.summary).toContain("5 characters the PDF fonts can't draw"); // five Arabic code points
+  });
+
+  it("draws Hindi, Marathi and Kannada with embedded Noto fonts instead of question marks", async () => {
+    const text = "नमस्ते, ₹500 का क्षेत्र\nमहाराष्ट्र राज्य\nಕನ್ನಡ ಭಾಷೆ ಬೆಂಗಳೂರು\nŁódź, Śrī, Ātman";
+    const result = await txtToPdfEngine({ files: [textFile("in.txt", text)], options: {} });
+    expect(result.summary).not.toContain("?");
+    const extracted = await allText(result.files[0].blob);
+    for (const words of ["नमस्ते", "का क्षेत्र", "महाराष्ट्र राज्य", "ಕನ್ನಡ"]) expect(extracted).toContain(words);
+    // Mixed-font Latin words come back split into one item per font, so compare without spaces.
+    expect(extracted.replace(/\s/g, "")).toContain("Łódź,Śrī,Ātman");
+
+    const fonts = await fontNames(result.files[0].blob);
+    expect(fonts.some((f) => f.includes("NotoSansDevanagari"))).toBe(true);
+    expect(fonts.some((f) => f.includes("NotoSansKannada"))).toBe(true);
+  });
+
+  it("keeps a plain English file free of the extra fonts", async () => {
+    const result = await txtToPdfEngine({ files: [textFile("en.txt", "Just English, café included.")], options: {} });
+    expect((await fontNames(result.files[0].blob)).some((f) => f.includes("Noto"))).toBe(false);
+  });
+
+  it("wraps a long Devanagari word between whole syllables", async () => {
+    const result = await txtToPdfEngine({ files: [textFile("w.txt", "क्षि".repeat(300))], options: {} });
+    expect(result.summary).not.toContain("?");
+    // Text comes back in visual order (the i-sign before its consonant), so count the syllables.
+    const extracted = (await allText(result.files[0].blob)).replace(/\s/g, "");
+    expect(extracted.match(/क्ष/g)).toHaveLength(300);
+    expect(extracted.match(/ि/g)).toHaveLength(300);
+  });
+
+  it("sets Hindi in CSV tables and HTML headings too", async () => {
+    const csv = await csvToPdfEngine({ files: [textFile("t.csv", "नाम,शहर\nराम,पुणे\n")], options: {} });
+    expect(csv.summary).not.toContain("?");
+    expect(await allText(csv.files[0].blob)).toContain("पुणे");
+    const html = await htmlToPdfEngine({ files: [textFile("p.html", "<h1>अध्याय</h1><p>पहला <b>अनुच्छेद</b></p><pre>कोड 1</pre>")], options: {} });
+    expect(html.summary).not.toContain("?");
+    const t = await allText(html.files[0].blob);
+    expect(t).toContain("अध्याय");
+    expect(t).toContain("अनुच्छेद");
   });
 
   it("an empty file still makes a one-page PDF", async () => {
