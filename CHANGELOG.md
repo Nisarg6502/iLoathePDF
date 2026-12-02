@@ -5,6 +5,19 @@ app under Settings → About. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.0] - 2026-12-02
+
+### Added
+- Remove hidden data: a new tool that strips what a PDF carries besides its
+  pages (author, app and date details, XMP metadata, attached files,
+  JavaScript and automatic actions, hidden previews and app-data blocks,
+  earlier versions left by incremental saves, and the EXIF camera details and
+  GPS location inside its JPEG photos). The result says what it found.
+- Repair PDF: a new tool that rebuilds a damaged or truncated PDF with qpdf's
+  recovery, and falls back to redrawing the pages with Ghostscript when the
+  structure is beyond repair. It refuses to hand back a blank file.
+- Both tools can be used as recipe steps.
+
 ## [0.13.0] - 2026-11-26
 
 ### Added
