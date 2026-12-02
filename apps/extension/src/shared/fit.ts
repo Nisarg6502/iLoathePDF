@@ -8,7 +8,8 @@
 import { compressImage, type CompressImageSettings } from "@/engines/compressImages";
 import { convertImagesEngine } from "@/engines/convertImages";
 import { imagesToPdfEngine } from "@/engines/imagesToPdf";
-import { compressEngine, estimateCompressedPdfSize } from "@/engines/compress";
+import { LockedPdfError, compressPdf } from "@/engines/compress";
+import { estimateRasterizedPdfSize, rasterizePdf } from "@/engines/compressRaster";
 import { pdfToImagesEngine } from "@/engines/pdfToImages";
 import { formatOf, type OutputFormat, type Plan } from "./accept";
 
@@ -29,6 +30,8 @@ export interface Fitted {
   quality?: number;
   longEdge?: number;
   dpi?: number;
+  /** PDFs: true when only the pictures were shrunk and the text is still selectable. */
+  keptText?: boolean;
 }
 
 export type FitErrorCode = "password" | "unreadable" | "no-pages";
@@ -304,13 +307,20 @@ export async function fitImagesToPdf(files: File[], target: Target, options: Fit
 function pdfError(e: unknown, file: File): FitError {
   if (e instanceof FitError) return e;
   const name = (e as { name?: string } | null)?.name;
-  return new FitError(name === "PasswordException" ? "password" : "unreadable", file.name);
+  return new FitError(name === "PasswordException" || e instanceof LockedPdfError ? "password" : "unreadable", file.name);
 }
 
+/** DPIs to try with the website's Compress, best first. */
+const KEEP_TEXT_DPIS = [150, 120, 96, 80];
+const LOWEST_DPI = 72;
+
 /**
- * Makes a PDF smaller by re-rendering its pages as JPEG images (the
- * website's Compress engine) at the highest DPI that fits. Text in the result
- * is no longer selectable; a PDF that already fits is passed through.
+ * Makes a PDF smaller. First with the website's Compress, which shrinks only
+ * the photos and scans, so text stays selectable: at the highest DPI that
+ * fits. When even its lowest DPI is too big (the bytes are in fonts and
+ * text, not pictures), the pages are redrawn as JPEG images instead, which
+ * can always get smaller but leaves no selectable text. A PDF that already
+ * fits is passed through.
  */
 export async function fitPdf(file: File, target: Target, options: FitOptions = {}): Promise<Fitted> {
   if (fitsTarget(file.size, target)) return { file, met: true, untouched: true };
@@ -318,10 +328,39 @@ export async function fitPdf(file: File, target: Target, options: FitOptions = {
   if (target.maxBytes === undefined || file.size <= target.maxBytes) return { file, met: false, miss: "too-small", untouched: true };
   const max = target.maxBytes;
 
+  // 1. Shrink the pictures only. Its sizes are exact, so try the lowest DPI
+  //    once to learn whether it can get there at all, then the best that fits.
+  try {
+    const original = new Uint8Array(await file.arrayBuffer());
+    const shrink = async (dpi: number) => {
+      options.onStep?.();
+      return (await compressPdf(original, dpi)).bytes;
+    };
+    const asResult = (bytes: Uint8Array, dpi: number): Fitted => ({
+      file: new File([bytes as BlobPart], file.name, { type: "application/pdf" }),
+      met: true,
+      dpi,
+      keptText: true,
+    });
+    const best = await shrink(KEEP_TEXT_DPIS[0]);
+    if (best.length <= max) return asResult(best, KEEP_TEXT_DPIS[0]);
+    const lowest = await shrink(LOWEST_DPI);
+    if (lowest.length <= max) {
+      for (const dpi of KEEP_TEXT_DPIS.slice(1)) {
+        const bytes = await shrink(dpi);
+        if (bytes.length <= max) return asResult(bytes, dpi);
+      }
+      return asResult(lowest, LOWEST_DPI);
+    }
+  } catch (e) {
+    throw pdfError(e, file);
+  }
+
+  // 2. Still too big: redraw every page as a picture.
   let dpi: number;
   try {
     options.onStep?.();
-    const estimate = await estimateCompressedPdfSize(file, 150);
+    const estimate = await estimateRasterizedPdfSize(file, 150);
     dpi = Math.round(clamp(150 * Math.sqrt(max / Math.max(1, estimate.estimatedBytes)) * 0.97, 72, 150));
   } catch (e) {
     throw pdfError(e, file);
@@ -332,7 +371,7 @@ export async function fitPdf(file: File, target: Target, options: FitOptions = {
     options.onStep?.();
     let blob: Blob;
     try {
-      blob = (await compressEngine({ files: [file], options: { dpi } })).files[0].blob;
+      blob = await rasterizePdf(file, dpi);
     } catch (e) {
       throw pdfError(e, file);
     }
@@ -346,6 +385,7 @@ export async function fitPdf(file: File, target: Target, options: FitOptions = {
     met,
     miss: met ? undefined : "too-big",
     dpi: best.dpi,
+    keptText: false,
   };
 }
 

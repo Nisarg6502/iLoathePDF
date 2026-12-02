@@ -86,13 +86,12 @@ describe("RecipeBuilder", () => {
     expect(loadCustomRecipes()[0].title).toBe("Compress PDF → OCR → Searchable PDF");
   });
 
-  it("warns when Compress follows OCR, and can move OCR to the end", async () => {
+  it("lets Compress follow OCR without a warning, since it keeps the text", () => {
     renderBuilder();
     add("OCR → Searchable PDF");
     add("Compress PDF");
-    expect(screen.getByText(/wipes out the text layer OCR added/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Move OCR to the end" }));
-    await waitFor(() => expect(stepNames()).toEqual(["Compress PDF", "OCR → Searchable PDF"]));
+    expect(stepNames()).toEqual(["OCR → Searchable PDF", "Compress PDF"]);
+    expect(screen.queryByText(/wipes out the text layer/)).not.toBeInTheDocument();
   });
 
   it("removes steps", async () => {

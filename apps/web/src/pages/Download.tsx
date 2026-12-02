@@ -140,7 +140,7 @@ export function Download() {
     [tr("Files of any size"), tr("Limited by your disk, not by tab memory.")],
     [tr("Batch and folders"), tr("Point it at 300 scans and walk away.")],
     [tr("Output where you want it"), tr("Per-tool destinations, remembered.")],
-    [tr("Ghostscript compression"), tr("The full engine, not the browser preview.")],
+    [tr("Ghostscript compression"), tr("Squeezes fonts and drawings too, not only the pictures.")],
     [tr("Offline by default"), tr("An optional update check is off until you turn it on.")],
   ];
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { makeTestPdf } from "@/engines/testHelpers";
 import { imagesToPdfEngine } from "@/engines/imagesToPdf";
 import { FitError, fitImage, fitImagesToPdf, fitPdf, fitPdfToImages, fitToPlan, fitsTarget, outputName } from "./fit";
@@ -184,6 +184,41 @@ describe("fitPdf", () => {
     expect(out.file.name).toBe("scan.pdf");
     expect(out.dpi).toBeGreaterThanOrEqual(72);
     expect((await PDFDocument.load(await out.file.arrayBuffer())).getPageCount()).toBe(1);
+  });
+
+  it("keeps the text selectable when shrinking the photos is enough", async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595, 842]);
+    page.drawText("Applicant declaration", { x: 40, y: 800, size: 14, font: await doc.embedFont(StandardFonts.Helvetica) });
+    const photo = await makeImage(1600, 1200, "photo.jpg", "image/jpeg", 120);
+    page.drawImage(await doc.embedJpg(new Uint8Array(await photo.arrayBuffer())), { x: 40, y: 300, width: 400, height: 300 });
+    const file = new File([(await doc.save()) as BlobPart], "form.pdf", { type: "application/pdf" });
+    const max = Math.floor(file.size * 0.5);
+
+    const out = await fitPdf(file, { maxBytes: max });
+
+    expect(out).toMatchObject({ met: true, keptText: true });
+    expect(out.file.size).toBeLessThanOrEqual(max);
+    expect(out.file.name).toBe("form.pdf");
+  });
+
+  it("redraws the pages when the bytes aren't in pictures", async () => {
+    // 300 KB of data that doesn't compress, hanging off the page as app
+    // data: nothing Compress can shrink, but a picture of the page is small.
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595, 842]);
+    page.drawText("Total: 4,200", { x: 40, y: 800, size: 14, font: await doc.embedFont(StandardFonts.Helvetica) });
+    const junk = new Uint8Array(300_000);
+    let seed = 7;
+    for (let i = 0; i < junk.length; i++) junk[i] = (seed = (seed * 1664525 + 1013904223) >>> 0) >>> 24;
+    page.node.set(PDFName.of("PieceInfo"), doc.context.register(doc.context.stream(junk)));
+    const file = new File([(await doc.save()) as BlobPart], "chart.pdf", { type: "application/pdf" });
+    const max = Math.floor(file.size * 0.4);
+
+    const out = await fitPdf(file, { maxBytes: max });
+
+    expect(out).toMatchObject({ met: true, keptText: false });
+    expect(out.file.size).toBeLessThanOrEqual(max);
   });
 
   it("says a password-protected PDF can't be opened (fixture from the desktop engine)", async () => {

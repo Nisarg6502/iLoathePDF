@@ -23,12 +23,14 @@ describe("RecipesIndex", () => {
     expect(within(card as HTMLElement).getByText("DESKTOP ONLY")).toBeInTheDocument();
   });
 
-  it("links a live recipe's card to its own page, with a preview badge when a step is preview-quality", () => {
-    const previewRecipe = RECIPES.find((r) => r.status === "live" && recipeHasPreviewStep(r))!;
+  it("links a live recipe's card to its own page, with a preview badge only when a step is preview-quality", () => {
+    const recipe = RECIPES.find((r) => r.status === "live" && r.steps.some((s) => s.tool === "compress"))!;
     renderIndex();
-    const card = screen.getByText(previewRecipe.title).closest("a");
-    expect(card).toHaveAttribute("href", `/recipes/${previewRecipe.slug}`);
-    expect(within(card as HTMLElement).getByText("PREVIEW")).toBeInTheDocument();
+    const card = screen.getByText(recipe.title).closest("a");
+    expect(card).toHaveAttribute("href", `/recipes/${recipe.slug}`);
+    // Compress used to be a preview; it isn't any more, so neither is the recipe.
+    expect(recipeHasPreviewStep(recipe)).toBe(false);
+    expect(within(card as HTMLElement).queryByText("PREVIEW")).not.toBeInTheDocument();
   });
 
   it("filters by category and by search", async () => {

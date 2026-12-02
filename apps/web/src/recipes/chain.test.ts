@@ -64,21 +64,20 @@ describe("analyzeChain", () => {
     expect(issue.message).toMatch(/already has text/);
     expect(issue.fix).toMatchObject({ type: "move", from: 1, to: 0 });
     expect(analyze(applyFix(chain, issue.fix!)).errors).toBe(0);
-    // Compress turns the pages back into pictures, so OCR works again after it.
-    expect(analyze([...chain.slice(0, 1), { tool: "compress" }, { tool: "ocr" }]).errors).toBe(0);
+    // Compress keeps the text, so OCR after it still finds the page numbers.
+    expect(analyze([...chain.slice(0, 1), { tool: "compress" }, { tool: "ocr" }]).errors).toBe(1);
     expect(errorsAt(steps("ocr", "ocr"), 1)[0]).toMatch(/already has text/);
   });
 
-  it("warns when a later step wipes OCR's text layer", () => {
+  it("keeps OCR's text layer through Compress", () => {
     const a = analyze(steps("images-to-pdf", "ocr", "compress"));
-    const w = a.steps[2].issues.find((x) => x.level === "warning");
-    expect(w?.message).toMatch(/wipes out the text layer OCR added/);
-    expect(w?.fix).toMatchObject({ type: "move", from: 1, to: 2 });
+    expect(a.steps[2].issues).toEqual([]);
   });
 
   it("warns about repeats and pointless flattening", () => {
     expect(analyze(steps("compress", "compress")).steps[1].issues[0].message).toMatch(/Compressing twice/);
-    expect(analyze(steps("compress", "flatten")).steps[1].issues[0].message).toMatch(/Nothing is left to flatten/);
+    expect(analyze(steps("images-to-pdf", "flatten")).steps[1].issues[0].message).toMatch(/Nothing is left to flatten/);
+    expect(analyze(steps("compress", "flatten")).steps[1].issues).toEqual([]);
   });
 
   it("tracks how many files flow out", () => {

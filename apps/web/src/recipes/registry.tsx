@@ -132,9 +132,9 @@ export const RECIPES: RecipeConfig[] = [
     category: "scan",
     popular: true,
     status: "live",
-    // OCR must run LAST: web's Compress rasterizes every page and rebuilds a
-    // PDF with no text objects, which would destroy OCR's text layer if it
-    // ran after OCR. The chain rules (chain.ts) warn about exactly this.
+    // Compress before OCR: OCR only reads image-only pages, and shrinking the
+    // photos first makes it faster. Compress leaves text alone, so either
+    // order keeps the result searchable.
     steps: [
       { tool: "images-to-pdf", options: A4_PAGE },
       { tool: "compress" },
