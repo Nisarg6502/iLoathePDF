@@ -36,6 +36,14 @@ export function jpegQuality(dpi: number): number {
   return 0.85;
 }
 
+/** The PDF needs a password, which Compress can't open. */
+export class LockedPdfError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LockedPdfError";
+  }
+}
+
 export interface CompressedPdf {
   bytes: Uint8Array;
   originalBytes: number;
@@ -244,7 +252,8 @@ export async function compressPdf(data: ArrayBuffer | Uint8Array, dpi: number): 
   try {
     doc = await PDFDocument.load(original, { updateMetadata: false, throwOnInvalidObject: false });
   } catch (err) {
-    if (err instanceof EncryptedPDFError) throw new Error(tr("This PDF is password protected. Unlock it first with Protect & Unlock PDF."));
+    // By message too: a bundle can end up with two copies of pdf-lib, and then instanceof misses.
+    if (err instanceof EncryptedPDFError || /\bis encrypted\b/.test(String((err as Error | null)?.message))) throw new LockedPdfError(tr("This PDF is password protected. Unlock it first with Protect & Unlock PDF."));
     throw err;
   }
   const context = doc.context;
