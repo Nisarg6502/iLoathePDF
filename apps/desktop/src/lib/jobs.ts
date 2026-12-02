@@ -21,6 +21,8 @@ export type OpName =
   | "pdf.to_excel"
   | "pdf.crop"
   | "pdf.flatten"
+  | "pdf.clean"
+  | "pdf.repair"
   | "pdf.pdfa"
   | "scan.to_pdf"
   | "txt.to_pdf"
@@ -230,6 +232,21 @@ export interface PdfCropResult { output: string; bytes: number; pages: number; p
 export interface PdfFlattenParams { input: string; output: string }
 export interface PdfFlattenResult { output: string; bytes: number; pages: number; flattened: number; had_form: boolean }
 
+export interface PdfCleanParams { input: string; output: string }
+export interface PdfCleanResult {
+  output: string; bytes: number; pages: number;
+  /** The document information dictionary (author, app, dates) had entries. */
+  info: boolean;
+  xmp: number; attachments: number; scripts: number; app_data: number; thumbnails: number;
+  /** JPEG photos that lost camera details, and how many of them had a GPS location. */
+  photos: number; photos_with_location: number;
+  /** Incremental updates saved on top of the first version. */
+  earlier_versions: number;
+}
+
+export interface PdfRepairParams { input: string; output: string }
+export interface PdfRepairResult { output: string; bytes: number; pages: number; engine: "qpdf" | "ghostscript"; problems: number }
+
 export interface PdfPdfaParams { input: string; output: string }
 export interface PdfPdfaResult { output: string; bytes: number; pages: number; part: number; conformance: string }
 
@@ -299,6 +316,8 @@ export interface OpMap {
   "pdf.to_excel": [PdfToExcelParams, PdfToExcelResult];
   "pdf.crop": [PdfCropParams, PdfCropResult];
   "pdf.flatten": [PdfFlattenParams, PdfFlattenResult];
+  "pdf.clean": [PdfCleanParams, PdfCleanResult];
+  "pdf.repair": [PdfRepairParams, PdfRepairResult];
   "pdf.pdfa": [PdfPdfaParams, PdfPdfaResult];
   "scan.to_pdf": [ScanToPdfParams, ScanToPdfResult];
   "txt.to_pdf": [DocToPdfParams, DocToPdfResult];

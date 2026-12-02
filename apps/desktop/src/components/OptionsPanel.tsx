@@ -1060,6 +1060,26 @@ export function ToolOptions({
         </OptionsPanel>
       );
 
+    case "remove-hidden-data":
+      return (
+        <OptionsPanel
+          className={className}
+          description={t("Removes the author, the app that made it, dates, XMP metadata, earlier saved versions, attached files, scripts and the camera details and GPS location inside photos. What you can see on the page stays exactly as it is, links and form fields included. No options to configure.")}
+        >
+          {null}
+        </OptionsPanel>
+      );
+
+    case "repair":
+      return (
+        <OptionsPanel
+          className={className}
+          description={t("Rebuilds the file's internal index and copies everything that can still be read into a clean PDF. If that fails, the pages are redrawn into a new file, which can lose form fields. No options to configure.")}
+        >
+          {null}
+        </OptionsPanel>
+      );
+
     case "pdf-to-excel":
       return (
         <OptionsPanel

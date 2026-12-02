@@ -13,7 +13,7 @@ export function SiteFooter() {
             <Wordmark className="text-[15px]" />
           </div>
           <p className="mt-2.5 max-w-[34ch] text-[12.5px] leading-snug text-muted">
-            {t("Twenty-three PDF and image tools that run on your machine. Twenty-one run in your browser; the desktop app has all but Compress images, for now.")}
+            {t("Twenty-five PDF and image tools that run on your machine. Twenty-three run in your browser; the desktop app has all but Compress images, for now.")}
           </p>
         </div>
 

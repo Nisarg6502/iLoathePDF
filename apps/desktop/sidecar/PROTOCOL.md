@@ -322,6 +322,32 @@ text stays text. Link annotations carry no appearance and are left alone.
 `flattened` is how many annotations the page `/Annots` arrays lost.
 result: `{"output": "...", "bytes": 4096, "pages": 12, "flattened": 3, "had_form": true}`
 
+### `pdf.clean`
+params: `{"input": "a.pdf", "output": "out.pdf"}`
+Remove hidden data. Drops the document information dictionary and every
+`/Metadata` (XMP) stream; attached files (the `EmbeddedFiles` name tree,
+`FileAttachment` annotations, `/AF`); the `JavaScript` name tree, every `/AA`
+and any action other than GoTo, GoToR, GoToE, URI, Named, Thread,
+SetOCGState, Trans, GoTo3DView and Hide (following `/Next`); an XFA form;
+`/PieceInfo`, `/LastModified`, page `/Thumb` and `/SpiderInfo`; and the APP1
+(EXIF, XMP), APP13 and COM segments of DCT images, without re-encoding them.
+The file is written afresh, so earlier revisions left by incremental updates
+are gone. Counts are what was found; `earlier_versions` is the number of
+incremental updates (the `%%EOF` markers past the first, a linearized file's
+extra one excluded). An encrypted input is `ENCRYPTED_PDF`.
+result: `{"output": "...", "bytes": 4096, "pages": 12, "info": true, "xmp": 2, "attachments": 1, "scripts": 3, "app_data": 1, "thumbnails": 0, "photos": 4, "photos_with_location": 2, "earlier_versions": 1}`
+
+### `pdf.repair`
+params: `{"input": "a.pdf", "output": "out.pdf"}`
+Rebuilds a damaged PDF. First qpdf (via pikepdf, with recovery on), which
+reconstructs a broken cross-reference table and writes a fresh file;
+`problems` is how many warnings it raised doing so (0: nothing was wrong).
+If qpdf cannot open or write the file, Ghostscript redraws it into a new PDF
+(`engine: "ghostscript"`, form fields may be lost). A Ghostscript result that
+draws nothing, or no readable result at all, is `CORRUPT_PDF`; an encrypted
+input is `ENCRYPTED_PDF`.
+result: `{"output": "...", "bytes": 4096, "pages": 12, "engine": "qpdf", "problems": 2}`
+
 ### `pdf.ocr`
 params:
 ```json

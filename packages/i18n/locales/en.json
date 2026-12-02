@@ -100,5 +100,21 @@
   "{{count}} shortcuts (symbolic links) were left out._one": "{{count}} shortcut (symbolic link) was left out.",
   "{{count}} shortcuts (symbolic links) were left out._other": "{{count}} shortcuts (symbolic links) were left out.",
   "{{count}} selected_one": "{{count}} selected",
-  "{{count}} selected_other": "{{count}} selected"
+  "{{count}} selected_other": "{{count}} selected",
+  "{{count}} XMP metadata blocks_one": "{{count}} XMP metadata block",
+  "{{count}} XMP metadata blocks_other": "{{count}} XMP metadata blocks",
+  "{{count}} attached files_one": "{{count}} attached file",
+  "{{count}} attached files_other": "{{count}} attached files",
+  "{{count}} scripts and automatic actions_one": "{{count}} script or automatic action",
+  "{{count}} scripts and automatic actions_other": "{{count}} scripts and automatic actions",
+  "{{count}} hidden previews and app-data blocks_one": "{{count}} hidden preview or app-data block",
+  "{{count}} hidden previews and app-data blocks_other": "{{count}} hidden previews and app-data blocks",
+  "camera details from {{count}} photos, {{located}} with a GPS location_one": "camera details from {{count}} photo, with its GPS location",
+  "camera details from {{count}} photos, {{located}} with a GPS location_other": "camera details from {{count}} photos, {{located}} with a GPS location",
+  "camera details from {{count}} photos_one": "camera details from {{count}} photo",
+  "camera details from {{count}} photos_other": "camera details from {{count}} photos",
+  "{{count}} earlier versions of the file_one": "{{count}} earlier version of the file",
+  "{{count}} earlier versions of the file_other": "{{count}} earlier versions of the file",
+  "Fixed {{count}} problems and rebuilt the file ({{pages}})._one": "Fixed {{count}} problem and rebuilt the file ({{pages}}).",
+  "Fixed {{count}} problems and rebuilt the file ({{pages}})._other": "Fixed {{count}} problems and rebuilt the file ({{pages}})."
 }
