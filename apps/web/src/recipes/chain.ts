@@ -76,7 +76,7 @@ export const RECIPE_TOOLS: Record<string, ToolSpec> = {
     blurb: msg("Cut into parts, keep or drop pages"),
     group: "pdf",
   },
-  compress: { in: "pdf", out: "pdf", count: same, text: () => "removes", rasterizes: true, blurb: msg("Shrink file size"), group: "pdf" },
+  compress: { in: "pdf", out: "pdf", count: same, text: keeps, blurb: msg("Shrink file size, text stays text"), group: "pdf" },
   crop: { in: "pdf", out: "pdf", count: same, text: keeps, blurb: msg("Trim page margins"), group: "pdf" },
   watermark: {
     in: "pdf",

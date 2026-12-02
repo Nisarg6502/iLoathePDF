@@ -105,6 +105,8 @@
   "{{count}} XMP metadata blocks_other": "{{count}} XMP metadata blocks",
   "{{count}} attached files_one": "{{count}} attached file",
   "{{count}} attached files_other": "{{count}} attached files",
+  "{{percent}}% smaller, text still selectable. {{count}} images recompressed._one": "{{percent}}% smaller, text still selectable. {{count}} image recompressed.",
+  "{{percent}}% smaller, text still selectable. {{count}} images recompressed._other": "{{percent}}% smaller, text still selectable. {{count}} images recompressed.",
   "{{count}} scripts and automatic actions_one": "{{count}} script or automatic action",
   "{{count}} scripts and automatic actions_other": "{{count}} scripts and automatic actions",
   "{{count}} hidden previews and app-data blocks_one": "{{count}} hidden preview or app-data block",
