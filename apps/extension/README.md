@@ -156,9 +156,11 @@ MV3 default, `script-src 'self' 'wasm-unsafe-eval'`.
   is re-encoded at top quality and, if needed, enlarged.
 - **Images to one PDF** when the field wants a PDF, or takes one file and you
   picked several: each image gets a share of the budget.
-- **PDF to smaller PDF**: re-rendered at the highest DPI (150 down to 72) that
-  fits, using the website's Compress engine. Text in the result is no longer
-  selectable; the fitter says so. A PDF that already fits is left alone.
+- **PDF to smaller PDF**: first the website's Compress engine shrinks only the
+  photos and scans, at the highest DPI (150 down to 72) that fits, so text
+  stays selectable. Only when that can't reach the limit (the bytes are in
+  text or drawings, not pictures) are the pages redrawn as JPEGs, which leaves
+  no selectable text. A PDF that already fits is left alone.
 - **PDF to image** when the field only takes images (first page for a
   one-file field).
 
