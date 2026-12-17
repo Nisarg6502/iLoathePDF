@@ -10,10 +10,10 @@
   },
   "dependencies": {
     "@iloathepdf/i18n": "*",
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.4"
   },
   "peerDependencies": {
     "react": ">=19",
-    "react-router-dom": ">=7"
+    "react-router-dom": "^7.18.7"
   }
 }
