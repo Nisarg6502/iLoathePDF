@@ -22,7 +22,7 @@ from ops._common import Cancelled, OpError, restore_library_path  # noqa: E402
 
 restore_library_path(os.environ)
 
-VERSION = "0.14.0"
+VERSION = "0.15.0"
 
 # op name -> "module:function". Modules are imported on first use so that a
 # half-finished op can never stop the sidecar from starting.
