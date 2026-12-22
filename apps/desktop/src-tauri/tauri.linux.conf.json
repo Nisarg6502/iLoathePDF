@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "bundle": {
     "targets": ["appimage", "deb"],
-    "category": "Office",
+    "category": "Productivity",
     "fileAssociations": [
       { "ext": ["pdf"], "mimeType": "application/pdf", "name": "PDF document", "role": "Viewer" },
       { "ext": ["jpg", "jpeg"], "mimeType": "image/jpeg", "name": "JPEG image", "role": "Viewer" },
