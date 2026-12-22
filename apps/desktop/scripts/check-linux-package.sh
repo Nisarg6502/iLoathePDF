@@ -84,6 +84,13 @@ wait_for() {
   return 1
 }
 
+if [[ "$kind" == "appimage" ]]; then
+  # All of them at once: the loader itself stops at the first.
+  echo "Libraries the AppImage expects this system to have, and it does not:"
+  LD_LIBRARY_PATH="$tree/usr/lib:$tree/usr/lib/x86_64-linux-gnu" \
+    ldd "$tree/usr/bin/iloathepdf" | grep 'not found' || echo "none"
+fi
+
 echo "2. Starting the app..."
 "${app[@]}" > "$log" 2>&1 &
 pid=$!

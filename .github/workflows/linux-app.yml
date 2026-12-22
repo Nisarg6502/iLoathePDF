@@ -150,14 +150,18 @@ jobs:
         with:
           name: linux-packages
           path: packages
+        timeout-minutes: 5
 
       # Directly on the machine, so the AppImage mounts itself with FUSE as it
-      # does for a user (containers have no FUSE).
+      # does for a user (containers have no FUSE). The runner is a server; the
+      # lib* packages are the graphics and font libraries that every desktop
+      # has and an AppImage deliberately leaves to the system.
       - name: Check on this machine
         if: matrix.image == ''
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb xauth dbus-x11 imagemagick
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth dbus-x11 imagemagick \
+            libegl1 libgl1 libgles2 libgbm1 libgl1-mesa-dri libfontconfig1 libfribidi0 libharfbuzz0b libasound2t64
           mkdir -p shots
           bash apps/desktop/scripts/check-linux-package.sh ${{ matrix.kind }} packages/${{ matrix.file }} shots/ubuntu-fuse.png
 
