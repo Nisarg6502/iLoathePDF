@@ -52,15 +52,19 @@ esac
 desktop="$(grep -l iLoathePDF "$tree"/usr/share/applications/*.desktop | head -1)"
 echo "Desktop entry:"
 cat "$desktop"
-grep -q '^MimeType=.*application/pdf' "$desktop" || { echo "not offered for PDFs" >&2; exit 1; }
+# Problems that do not stop the rest from being checked are collected, so one
+# run shows them all.
+problems=()
+problem() { echo "PROBLEM: $1" >&2; problems+=("$1"); }
+grep -q '^MimeType=.*application/pdf' "$desktop" || problem "not offered for PDFs"
 # %F hands over plain paths; %U would hand over file:// addresses, which the
 # app does not read.
-grep -qE '^Exec=.* %[Ff]' "$desktop" || { echo "the desktop entry does not pass files on" >&2; exit 1; }
+grep -qE '^Exec=.* %[Ff]' "$desktop" || problem "the desktop entry does not pass files on"
 
 echo "1. Engine, Ghostscript and Tesseract..."
 engine="$(find "$tree/usr/lib" -type f -name iloathepdf-sidecar | head -1)"
 [[ -n "$engine" ]] || { echo "no engine in the package" >&2; exit 1; }
-python3 "$here/check-linux-engine.py" "$engine"
+python3 "$here/check-linux-engine.py" "$engine" || problem "the engine check failed"
 
 fail() {
   echo "$1" >&2
@@ -99,14 +103,14 @@ import -window root "$shot"
 # A window that never painted is one flat colour.
 colours="$(identify -format '%k' "$shot")"
 echo "$colours colours"
-[[ "$colours" -gt 200 ]] || fail "the window looks blank"
+[[ "$colours" -gt 200 ]] || problem "the window looks blank"
 
 echo "4a. A job handed to the running app..."
 python3 "$here/check-linux-engine.py" --make-pdf "$work/a.pdf"
 python3 "$here/check-linux-engine.py" --make-pdf "$work/b.pdf"
-timeout 30 "${app[@]}" --run compress "$work/a.pdf" >> "$log" 2>&1 || fail "the second launch did not hand over and exit"
-wait_for "$work/a-*.pdf" 60 || fail "the running app wrote nothing next to the file"
-kill -0 "$pid" 2>/dev/null || fail "the app quit after the job"
+timeout 30 "${app[@]}" --run compress "$work/a.pdf" >> "$log" 2>&1 || problem "the second launch did not hand over and exit"
+wait_for "$work/a-*.pdf" 60 || problem "the running app wrote nothing next to the file"
+kill -0 "$pid" 2>/dev/null || problem "the app quit after the job"
 pkill -f 'sidecar/iloathepdf-sidecar$' || true
 kill "$pid" || true
 pkill -i -x iloathepdf || true
@@ -116,13 +120,18 @@ sleep 3
 echo "4b. A job with the app closed..."
 "${app[@]}" --run merge "$work/a.pdf" "$work/b.pdf" >> "$log" 2>&1 &
 pid=$!
-wait_for "$work/merged*.pdf" 90 || fail "merge wrote nothing next to the files"
+wait_for "$work/merged*.pdf" 90 || problem "merge wrote nothing next to the files"
 import -window root "${shot%.png}-quick-action.png" || true
 for ((i = 0; i < 60; i++)); do
   kill -0 "$pid" 2>/dev/null || break
   sleep 1
 done
-kill -0 "$pid" 2>/dev/null && fail "the app is still running after its job finished"
+kill -0 "$pid" 2>/dev/null && problem "the app is still running after its job finished"
 ls "$work"
+cat "$log"
 rm -rf "$work"
+if [[ ${#problems[@]} -gt 0 ]]; then
+  printf 'FAILED: %s\n' "${problems[@]}" >&2
+  exit 1
+fi
 echo "$kind check passed"

@@ -3,21 +3,11 @@
   "bundle": {
     "targets": ["appimage", "deb"],
     "category": "Productivity",
-    "fileAssociations": [
-      { "ext": ["pdf"], "mimeType": "application/pdf", "name": "PDF document", "role": "Viewer" },
-      { "ext": ["jpg", "jpeg"], "mimeType": "image/jpeg", "name": "JPEG image", "role": "Viewer" },
-      { "ext": ["png"], "mimeType": "image/png", "name": "PNG image", "role": "Viewer" },
-      { "ext": ["heic"], "mimeType": "image/heic", "name": "HEIC image", "role": "Viewer" },
-      { "ext": ["heif"], "mimeType": "image/heif", "name": "HEIF image", "role": "Viewer" },
-      { "ext": ["webp"], "mimeType": "image/webp", "name": "WebP image", "role": "Viewer" },
-      { "ext": ["tif", "tiff"], "mimeType": "image/tiff", "name": "TIFF image", "role": "Viewer" },
-      { "ext": ["bmp"], "mimeType": "image/bmp", "name": "BMP image", "role": "Viewer" },
-      { "ext": ["gif"], "mimeType": "image/gif", "name": "GIF image", "role": "Viewer" }
-    ],
     "linux": {
       "deb": {
         "section": "utils",
-        "recommends": ["fonts-dejavu-core"]
+        "recommends": ["fonts-dejavu-core"],
+        "desktopTemplate": "linux/iloathepdf.desktop"
       }
     }
   }
