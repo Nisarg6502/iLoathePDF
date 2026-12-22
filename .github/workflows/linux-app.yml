@@ -1,0 +1,151 @@
+name: Linux app
+
+# Builds the AppImage and .deb on pull requests that touch the desktop app, and
+# proves they work on systems that did not build them
+# (scripts/check-linux-package.sh). Releases build the same way in
+# release-desktop.yml.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/desktop/**"
+      - "packages/**"
+      - "package-lock.json"
+      - ".github/workflows/linux-app.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    # The oldest Ubuntu with WebKitGTK 4.1: programs built here also start on
+    # everything newer, not the other way round.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: apps/desktop/sidecar/requirements.txt
+
+      - name: Install npm dependencies
+        working-directory: .
+        run: npm ci
+
+      - name: Install build libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential curl file patchelf xdg-utils libssl-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev tesseract-ocr tesseract-ocr-eng
+
+      # Compiled from pinned source, so it changes only with its script.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: apps/desktop/vendor/ghostscript
+          key: ghostscript-ubuntu-22.04-${{ hashFiles('apps/desktop/scripts/build-ghostscript.sh') }}
+
+      - name: Rust lint (Linux-only code)
+        run: |
+          mkdir -p vendor build/sidecar/iloathepdf-sidecar
+          cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      # Signed with a key made for this run and thrown away, so the release's
+      # signing, naming and manifest steps are exercised before a release.
+      - name: Build the packages
+        run: |
+          npx tauri signer generate --ci -p throwaway -w "$RUNNER_TEMP/test.key"
+          export TAURI_SIGNING_PRIVATE_KEY="$(cat "$RUNNER_TEMP/test.key")"
+          export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=throwaway
+          bash scripts/build-linux.sh
+
+      - name: Name the files
+        run: bash scripts/collect-linux-files.sh "$RUNNER_TEMP/out"
+
+      - name: Update manifest (with stand-ins for the other systems)
+        run: |
+          cp -r "$RUNNER_TEMP/out" "$RUNNER_TEMP/dist"
+          for f in x_x64-setup.exe x_aarch64.app.tar.gz x_x86_64.app.tar.gz; do
+            touch "$RUNNER_TEMP/dist/$f"; echo sig > "$RUNNER_TEMP/dist/$f.sig"
+          done
+          python3 scripts/write-update-manifest.py "$RUNNER_TEMP/dist" v0.0.0 owner/repo
+
+      - name: Keep the packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-packages
+          path: |
+            ${{ runner.temp }}/out/iLoathePDF-linux.*
+          if-no-files-found: error
+          retention-days: 7
+
+  check:
+    name: Check (${{ matrix.name }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "AppImage, Ubuntu 24.04", image: "", kind: appimage, file: iLoathePDF-linux.AppImage }
+          - { name: "AppImage, Fedora", image: "fedora:latest", kind: appimage, file: iLoathePDF-linux.AppImage }
+          - { name: ".deb, Debian 12", image: "debian:12", kind: deb, file: iLoathePDF-linux.deb }
+          - { name: ".deb, Ubuntu 24.04", image: "ubuntu:24.04", kind: deb, file: iLoathePDF-linux.deb }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: apps/desktop/scripts
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: linux-packages
+          path: packages
+
+      # Directly on the machine, so the AppImage mounts itself with FUSE as it
+      # does for a user (containers have no FUSE).
+      - name: Check on this machine
+        if: matrix.image == ''
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth dbus-x11 imagemagick
+          mkdir -p shots
+          bash apps/desktop/scripts/check-linux-package.sh ${{ matrix.kind }} packages/${{ matrix.file }} shots/ubuntu-fuse.png
+
+      - name: Check in a clean container
+        if: matrix.image != ''
+        run: bash apps/desktop/scripts/check-linux-in-container.sh ${{ matrix.image }} ${{ matrix.kind }} packages/${{ matrix.file }} shots
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-screenshots-${{ strategy.job-index }}
+          path: shots/*.png
+          if-no-files-found: warn

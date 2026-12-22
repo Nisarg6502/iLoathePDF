@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# macOS twin of build-sidecar.ps1: freeze the Python document engine into
+# macOS and Linux twin of build-sidecar.ps1: freeze the Python document engine into
 # build/sidecar/iloathepdf-sidecar/, which tauri.conf.json ships as the app
 # resource "sidecar/". Same PyInstaller options and the same smoke test; see
 # build-sidecar.ps1 for why each one is there.

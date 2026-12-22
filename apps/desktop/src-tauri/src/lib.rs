@@ -17,6 +17,16 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // WebKitGTK's DMA-BUF renderer leaves the window blank on a good many
+    // Linux setups (NVIDIA drivers, virtual machines, an AppImage's WebKit on
+    // a newer system's graphics stack). The older path works everywhere and
+    // is plenty for this UI. Set before any thread or window exists; a value
+    // the user has set themselves wins.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+
     let context = tauri::generate_context!();
     // Before anything else: see instance_gate.rs.
     instance_gate::wait_for_first_instance(&context.config().identifier);

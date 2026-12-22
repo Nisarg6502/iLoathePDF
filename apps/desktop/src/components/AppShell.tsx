@@ -15,7 +15,7 @@ import { claimLaunch, startLaunchListener, useLaunch } from "@/lib/launch";
 import { startFinderMenuSync } from "@/lib/finderActions";
 import { TOOLS, type Tool } from "@/lib/tools";
 import { TEXT_TOOLS } from "@/lib/textTools";
-import { cn, isMac } from "@/lib/utils";
+import { cn, isMac, isWindows } from "@/lib/utils";
 import { isTauri } from "@/lib/jobs";
 import { useOutputDir } from "@/lib/settings";
 import {
@@ -497,7 +497,7 @@ function UpdateBanner() {
       <>
         <span className="font-semibold">{t("iLoathePDF {{version}} is ready to install.", { version: latest.version })}</span>{" "}
         <span className="text-muted">
-          {error ?? (isMac() ? t("The app restarts with the new version.") : t("Windows will ask for permission, then the app reopens."))}
+          {error ?? (isWindows() ? t("Windows will ask for permission, then the app reopens.") : t("The app restarts with the new version."))}
         </span>
       </>
     );

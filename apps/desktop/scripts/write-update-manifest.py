@@ -3,8 +3,8 @@
     python3 write-update-manifest.py <dist dir> <tag> <owner/repo> > latest.json
 
 <dist dir> holds the release files as release-desktop.yml collects them: the
-Windows installer and the two macOS update archives, each next to its
-minisign signature (<file>.sig) made with TAURI_SIGNING_PRIVATE_KEY. The app
+Windows installer, the two macOS update archives and the two Linux packages,
+each next to its minisign signature (<file>.sig) made with TAURI_SIGNING_PRIVATE_KEY. The app
 checks a download against that signature before installing it.
 """
 
@@ -18,6 +18,10 @@ PLATFORMS = {
     "windows-x86_64": "_x64-setup.exe",
     "darwin-aarch64": "_aarch64.app.tar.gz",
     "darwin-x86_64": "_x86_64.app.tar.gz",
+    # A copy looks for "<os>-<arch>-<how it was installed>" before the plain key,
+    # so a .deb install gets a .deb and never the AppImage.
+    "linux-x86_64": "_amd64.AppImage",
+    "linux-x86_64-deb": "_amd64.deb",
 }
 
 

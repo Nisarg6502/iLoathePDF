@@ -1,7 +1,8 @@
 name: Release desktop
 
-# Push a tag like `v0.12.0` to build the Windows installer and the two macOS
-# disk images (Apple Silicon and Intel) in parallel, then publish them all in
+# Push a tag like `v0.12.0` to build the Windows installer, the two macOS
+# disk images (Apple Silicon and Intel) and the Linux packages (AppImage and
+# .deb) in parallel, then publish them all in
 # one GitHub release with a single update manifest (latest.json).
 
 on:
@@ -249,9 +250,86 @@ jobs:
           path: ${{ steps.files.outputs.dir }}/*
           if-no-files-found: error
 
+  # Built on the oldest Ubuntu with WebKitGTK 4.1, so the packages also start
+  # on everything newer (see apps/desktop/scripts/build-linux.sh).
+  linux:
+    name: Linux packages
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    environment: release
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: apps/desktop/sidecar/requirements.txt
+
+      - name: Install npm dependencies
+        working-directory: .
+        run: npm ci
+
+      - name: Install build libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential curl file patchelf xdg-utils libssl-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev tesseract-ocr tesseract-ocr-eng
+
+      - name: Check version consistency
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            npm run check:version -- "$REF_NAME"
+          else
+            npm run check:version
+          fi
+
+      - name: Build the packages
+        run: bash scripts/build-linux.sh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - name: Name the files
+        run: bash scripts/collect-linux-files.sh "$RUNNER_TEMP/out"
+
+      - name: Check them on clean systems
+        run: |
+          bash scripts/check-linux-in-container.sh debian:12 deb "$RUNNER_TEMP/out/iLoathePDF-linux.deb" "$RUNNER_TEMP/shots" &
+          deb=$!
+          bash scripts/check-linux-in-container.sh fedora:latest appimage "$RUNNER_TEMP/out/iLoathePDF-linux.AppImage" "$RUNNER_TEMP/shots"
+          wait "$deb"
+
+      - name: Keep the Linux files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+
   publish:
     name: Publish release
-    needs: [windows, macos]
+    needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
