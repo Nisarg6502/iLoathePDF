@@ -49,7 +49,8 @@ workflow over generality.
 
 ### Accepted trade-off
 
-Bundling Python plus Ghostscript costs roughly 120–170 MB installed, which gives
+Bundling Python plus Ghostscript costs about 40 MB to download and 120 MB
+installed on Windows (more on macOS and Linux), which gives
 up most of Tauri's size advantage over Electron. We keep the RAM and startup
 win, and we keep the best document libraries. Do not expect a 10 MB app.
 

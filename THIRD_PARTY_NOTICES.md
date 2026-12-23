@@ -11,7 +11,7 @@ is authoritative.
 | Component | Version | License | Role |
 | --- | --- | --- | --- |
 | [Ghostscript](https://ghostscript.com/) | 10.07.1 | **AGPL-3.0** | Compress, PDF to images, PDF/A, redaction, OCR page rendering |
-| [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) | 5.5.3 | Apache-2.0 | OCR text recognition |
+| [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) | 4.1.1 | Apache-2.0 | OCR text recognition (Linux app only, from Ubuntu 22.04; licenses of its libraries are in `vendor/tesseract/licenses/`) |
 | [Tauri](https://tauri.app/) | 2.x | MIT or Apache-2.0 | Desktop shell |
 | [pikepdf](https://github.com/pikepdf/pikepdf) / QPDF | 10.12.0 | MPL-2.0 (QPDF: Apache-2.0) | PDF structure, merge, split, encryption |
 | [Pillow](https://python-pillow.org/) | 13.0.0 | MIT-CMU (HPND) | Image processing |
