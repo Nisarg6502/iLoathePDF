@@ -60,27 +60,44 @@
 ; hold only our own files, all of which are about to be copied again.
 ; ---------------------------------------------------------------------------
 
+; Wait up to 10 seconds for a program of ours to let go of its file: the engine
+; quits a moment after the app, and a Ghostscript job can outlive both. If it
+; never does, stop here, with nothing changed. $R3 is the "please close it"
+; message, left there by CheckIfAppIsRunning.
+!macro _ILP_WAIT_UNTIL_FREE FILE
+  ${If} ${FileExists} "${FILE}"
+    ${For} $0 1 20
+      ClearErrors
+      FileOpen $1 "${FILE}" a  ; fails while the program runs; writes nothing
+      ${IfNot} ${Errors}
+        FileClose $1
+        ${ExitFor}
+      ${EndIf}
+      Sleep 500
+    ${Next}
+    ${If} $0 > 20
+      Abort $R3
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro ILP_REMOVE_OLD_FILES
   ; Never delete under a running app. The template makes this same check, but
   ; only after this hook.
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   Push $0
+  Push $1
+  ; Both before deleting either: a half-removed app would not start.
+  !insertmacro _ILP_WAIT_UNTIL_FREE "$INSTDIR\sidecar\iloathepdf-sidecar.exe"
+  !insertmacro _ILP_WAIT_UNTIL_FREE "$INSTDIR\vendor\ghostscript\bin\gswin64c.exe"
   ${If} ${FileExists} "$INSTDIR\sidecar\iloathepdf-sidecar.exe"
-    ; The engine quits a moment after the app, and its files are locked until
-    ; then. Wait for that, up to 10 seconds.
-    ${For} $0 1 20
-      Delete "$INSTDIR\sidecar\iloathepdf-sidecar.exe"
-      ${IfNot} ${FileExists} "$INSTDIR\sidecar\iloathepdf-sidecar.exe"
-        ${ExitFor}
-      ${EndIf}
-      Sleep 500
-    ${Next}
     RMDir /r "$INSTDIR\sidecar"
   ${EndIf}
   ${If} ${FileExists} "$INSTDIR\vendor\ghostscript\bin\gswin64c.exe"
     RMDir /r "$INSTDIR\vendor\ghostscript"
   ${EndIf}
   ClearErrors
+  Pop $1
   Pop $0
 !macroend
 

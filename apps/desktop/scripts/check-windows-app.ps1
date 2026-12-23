@@ -2,7 +2,8 @@
 # everyone, so it needs admin rights):
 #
 #  1. it updates an older version the way the app does it, while that is open,
-#     and leaves none of the old files behind;
+#     and leaves none of the old files behind; and if a file is in use for
+#     good, it gives up without changing anything;
 #  2. the installed engine and Ghostscript do every job the source does;
 #  3. the app starts, stays up and starts its engine;
 #  4. it uninstalls completely, and installs on a clean system.
@@ -15,11 +16,16 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $folder = Join-Path $env:ProgramFiles "iLoathePDF"
 
-function Invoke-Setup([string]$File, [string[]]$Options) {
+function Get-SetupExitCode([string]$File, [string[]]$Options) {
     $setup = Start-Process $File -ArgumentList $Options -PassThru
     $null = $setup.Handle  # without this, ExitCode stays empty
     if (-not $setup.WaitForExit(180000)) { $setup.Kill(); throw "$File did not finish in 3 minutes" }
-    if ($setup.ExitCode -ne 0) { throw "$File failed with exit code $($setup.ExitCode)" }
+    $setup.ExitCode
+}
+
+function Invoke-Setup([string]$File, [string[]]$Options) {
+    $code = Get-SetupExitCode $File $Options
+    if ($code -ne 0) { throw "$File failed with exit code $code" }
 }
 
 function Start-App {
@@ -61,6 +67,14 @@ function Test-Files {
 
 Write-Host "1. Updating the older version while it is open..."
 Invoke-Setup $Older @("/S")
+$before = @(Get-Files $folder)
+foreach ($name in "sidecar\iloathepdf-sidecar.exe", "vendor\ghostscript\bin\gswin64c.exe") {
+    $inUse = [IO.File]::Open((Join-Path $folder $name), "Open", "Read", "Read")
+    try { $code = Get-SetupExitCode $Installer @("/S", "/UPDATE") } finally { $inUse.Close() }
+    if ($code -eq 0) { throw "it installed although $name was in use" }
+    if (Compare-Object $before @(Get-Files $folder)) { throw "it gave up because $name was in use, but changed files first" }
+    Write-Host "gave up without changing anything while $name was in use"
+}
 $null = Start-App
 Invoke-Setup $Installer @("/S", "/UPDATE")
 Test-Files
