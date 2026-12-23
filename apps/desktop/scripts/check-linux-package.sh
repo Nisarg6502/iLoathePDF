@@ -103,7 +103,7 @@ engine_running || fail "the app is up but its engine is not running"
 # Time for the page to paint, and for a crash just after the start to show.
 sleep 6
 kill -0 "$pid" 2>/dev/null || fail "the app exited shortly after starting"
-echo "app and engine running"
+echo "app and engine running (engine up after about $i s)"
 
 echo "3. Screenshot..."
 import -window root "$shot"

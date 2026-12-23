@@ -58,43 +58,11 @@ jobs:
           python -m venv .venv
           .venv\Scripts\python.exe -m pip install -r sidecar/requirements.txt
 
-      - name: Download Ghostscript installer
+      - name: Vendor Ghostscript
         working-directory: apps/desktop
         shell: pwsh
-        run: |
-          $url = "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10071/gs10071w64.exe"
-          $expectedHash = "3A4C28D0AAC47AA7CCCD35A5932C55110376E9DBD966898DDE388B7FABA444A4"
-          Invoke-WebRequest -Uri $url -OutFile gs-installer.exe
-          $actualHash = (Get-FileHash gs-installer.exe -Algorithm SHA256).Hash
-          if ($actualHash -ne $expectedHash) {
-            throw "Ghostscript installer hash mismatch. Expected $expectedHash, got $actualHash"
-          }
-
-      - name: Install Ghostscript into vendor/
-        working-directory: apps/desktop
-        shell: pwsh
-        timeout-minutes: 3
-        run: |
-          # The NSIS installer's /S silent flag does not reliably suppress every
-          # prompt on a headless CI runner (a run on 2026-09-04 hung for 2+ hours
-          # with -Wait never returning, no error, no output). 7-Zip can extract
-          # an NSIS installer's payload directly, like any other archive, which
-          # sidesteps installer UI logic entirely rather than trying to silence it.
-          $vendorPath = Join-Path (Get-Location) "vendor\ghostscript"
-          & "C:\Program Files\7-Zip\7z.exe" x ".\gs-installer.exe" "-o$vendorPath" -y
-          if ($LASTEXITCODE -ne 0) { throw "7z extraction of the Ghostscript installer failed with exit code $LASTEXITCODE" }
-          if (-not (Test-Path (Join-Path $vendorPath "bin"))) {
-            throw "Ghostscript did not extract to the expected path: $vendorPath"
-          }
-          Remove-Item gs-installer.exe
-
-      - name: Trim Ghostscript and bundle its runtime
-        working-directory: apps/desktop
-        shell: pwsh
-        # Drops ~50 MB the app never uses (manuals, examples, an unrun VC++
-        # installer), copies the MSVC runtime DLLs next to gsdll64.dll, and
-        # smoke-tests the result. See the script header.
-        run: ./scripts/prune-ghostscript.ps1
+        timeout-minutes: 5
+        run: ./scripts/vendor-ghostscript.ps1
 
       - name: Check version consistency
         shell: pwsh
@@ -298,7 +266,7 @@ jobs:
           for attempt in 1 2 3; do
             sudo timeout -k 10 300 sh -c 'dpkg --configure -a && apt-get update -q && DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y -q "$@"' sh \
               build-essential curl file patchelf xdg-utils libssl-dev \
-              libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev tesseract-ocr tesseract-ocr-eng && exit 0
+              libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev squashfs-tools tesseract-ocr tesseract-ocr-eng && exit 0
             echo "attempt $attempt failed"
           done
           exit 1

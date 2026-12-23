@@ -175,3 +175,27 @@ def test_to_excel_never_writes_a_live_formula_for_a_cell_that_looks_like_one(tmp
     cell = ws.cell(row=2, column=1)
     assert cell.data_type == "s", f"cell was stored as a formula (data_type={cell.data_type!r})"
     assert cell.value == "=1+1"
+
+
+def test_to_excel_reads_an_owner_locked_pdf_without_the_cryptography_library(tmp_path, out_dir, monkeypatch):
+    """A PDF with only an owner password ("no copying, no printing") opens
+    without one, but its content is still encrypted. The packaged engine ships
+    without `cryptography` (scripts/sidecar.spec), so pikepdf has to do the
+    decrypting; pdfminer must never get as far as trying."""
+    import pdfminer.pdfdocument
+    import pikepdf
+
+    def missing(*_args, **_kwargs):
+        raise RuntimeError("cryptography is not in the packaged engine")
+
+    monkeypatch.setattr(pdfminer.pdfdocument, "Cipher", missing)
+    plain, locked = tmp_path / "plain.pdf", tmp_path / "locked.pdf"
+    _make_table_pdf(plain, [[[["Name", "Age"], ["Alice", "30"]]]])
+    with pikepdf.open(str(plain)) as pdf:
+        pdf.save(str(locked), encryption=pikepdf.Encryption(owner="boss", user="", R=6))
+    dest = out_dir / "o.xlsx"
+
+    pdf_to_excel.run({"input": str(locked), "output": str(dest)}, noop_progress)
+
+    rows = list(openpyxl.load_workbook(str(dest))["Page 1"].iter_rows(values_only=True))
+    assert rows == [("Name", "Age"), ("Alice", "30")]

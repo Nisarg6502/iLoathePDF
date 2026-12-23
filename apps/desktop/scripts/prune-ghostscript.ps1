@@ -1,10 +1,12 @@
 # Trim an extracted Ghostscript (vendor/ghostscript/) down to what the app
 # actually runs, make it self-contained, and prove it still works.
 #
-# The Ghostscript Windows installer, unpacked with 7-Zip, carries ~50 MB the
+# The Ghostscript Windows installer, unpacked with 7-Zip, carries ~65 MB the
 # app never touches: HTML manuals (doc/), sample files (examples/), the GUI
-# console (gswin64.exe), an import library (gsdll64.lib), NSIS leftovers, and a
-# 25 MB Visual C++ redistributable *installer* that 7-Zip extraction never runs.
+# console (gswin64.exe), an import library (gsdll64.lib), NSIS leftovers, a
+# 25 MB Visual C++ redistributable *installer* that 7-Zip extraction never runs,
+# and Resource/ (fonts, CMaps, init files): gsdll64.dll has every one of those
+# files built in, and reads its own ("gswin64c -h" lists %rom% paths).
 #
 # That last one matters beyond size: gsdll64.dll links against the MSVC runtime
 # (vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll). Since the redist
@@ -12,9 +14,9 @@
 # Copying the three DLLs next to gsdll64.dll (Microsoft's "app-local"
 # deployment) fixes that for ~1 MB instead of 25.
 #
-# Kept: bin/gswin64c.exe + gsdll64.dll, Resource/ (fonts, CMaps, init files --
-# needed for correct output), lib/ (PDFA_def.ps for PDF/A), iccprofiles/
-# (sRGB profile for PDF/A).
+# Kept: bin/gswin64c.exe + gsdll64.dll, lib/PDFA_def.ps and
+# iccprofiles/default_rgb.icc (both for PDF/A, read by pdf_pdfa.py). The same
+# files as on macOS and Linux (build-ghostscript.sh).
 #
 #   powershell -ExecutionPolicy Bypass -File scripts/prune-ghostscript.ps1 [-GsDir <path>]
 
@@ -38,6 +40,7 @@ $before = Get-DirSizeMB $GsDir
 $unused = @(
     "doc",
     "examples",
+    "Resource",
     "`$PLUGINSDIR",
     "vcredist_x64.exe",
     "uninstgs.exe",
@@ -51,6 +54,14 @@ foreach ($rel in $unused) {
         Remove-Item -LiteralPath $target -Recurse -Force
         Write-Host "  removed $rel"
     }
+}
+
+# Of these two folders the app reads one file each.
+foreach ($keep in @("lib\PDFA_def.ps", "iccprofiles\default_rgb.icc")) {
+    $file = Join-Path $GsDir $keep
+    if (-not (Test-Path $file)) { throw "PDF/A resource missing: $keep" }
+    Get-ChildItem (Split-Path $file) -Force | Where-Object { $_.Name -ne (Split-Path $file -Leaf) } | Remove-Item -Recurse -Force
+    Write-Host "  kept only $keep"
 }
 
 # --- 2. Ship the MSVC runtime app-locally ------------------------------------

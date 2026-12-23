@@ -44,6 +44,22 @@ if [[ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
 fi
 npx tauri "${tauri_args[@]}"
 
+# Tauri packs the disk image with zlib and has no setting for it. ULMO is the
+# same image packed with LZMA, a fifth smaller, and opens on macOS 10.15 and up.
+for dmg in src-tauri/target/release/bundle/dmg/*.dmg; do
+  small="${dmg%.dmg}-small.dmg"
+  before="$(du -m "$dmg" | cut -f1)"
+  for attempt in 1 2 3 4 5; do
+    # The image Tauri just wrote can still be "busy" for a moment.
+    hdiutil convert "$dmg" -format ULMO -ov -o "$small" && break
+    [[ "$attempt" -lt 5 ]] || exit 1
+    sleep 5
+  done
+  hdiutil verify -quiet "$small"
+  mv "$small" "$dmg"
+  echo "$(basename "$dmg"): $before MB -> $(du -m "$dmg" | cut -f1) MB"
+done
+
 echo "Built:"
 ls -lh src-tauri/target/release/bundle/dmg/*.dmg
 ls -lh src-tauri/target/release/bundle/macos/

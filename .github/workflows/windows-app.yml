@@ -1,0 +1,90 @@
+name: Windows app
+
+# Builds the Windows installer on pull requests that touch the desktop app,
+# installs it, and proves the installed copy works (scripts/check-windows-app.ps1).
+# Releases build the same way in release-desktop.yml.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/desktop/**"
+      - "packages/**"
+      - "package-lock.json"
+      - ".github/workflows/windows-app.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/desktop
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          cache-on-failure: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: apps/desktop/sidecar/requirements.txt
+
+      - name: Install npm dependencies
+        working-directory: .
+        run: npm ci
+
+      - name: Create venv and install sidecar dependencies
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python.exe -m pip install -r sidecar/requirements.txt
+
+      - name: Vendor Ghostscript
+        timeout-minutes: 5
+        run: ./scripts/vendor-ghostscript.ps1
+
+      # Signed with a key made for this run and thrown away, like linux-app.yml.
+      - name: Build installer
+        run: |
+          npx tauri signer generate --ci -p throwaway -w "$env:RUNNER_TEMP\test.key"
+          $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content -Raw "$env:RUNNER_TEMP\test.key"
+          $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "throwaway"
+          npm run build:app
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+
+      - name: Install it and check the installed copy
+        run: |
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
+          ./scripts/check-windows-app.ps1 $installer.FullName
+
+      - name: Keep the installer
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-installer
+          path: apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7

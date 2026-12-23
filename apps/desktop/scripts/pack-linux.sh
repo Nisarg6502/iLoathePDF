@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Finish the Linux packages build-linux.sh made: complete the AppImage, pack
+# both as small as they go, prove the engine in each does every job, sign them.
+#
+#   bash scripts/pack-linux.sh
+#
+# Tauri packs a .deb with gzip and an AppImage at zstd's default level, with no
+# setting for either. The same files take a fifth less with xz (which every
+# dpkg reads) and zstd's highest level (which the AppImage's own loader reads).
+#
+# Needs: dpkg-deb, mksquashfs (squashfs-tools), the engine's venv
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+bundle="$root/src-tauri/target/release/bundle"
+deb="$(ls "$bundle"/deb/*.deb)"
+appimage="$(ls "$bundle"/appimage/*.AppImage)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+size() { du -m "$1" | cut -f1; }
+
+echo "Packing $(basename "$deb") ($(size "$deb") MB)..."
+dpkg-deb -R "$deb" "$work/deb"
+dpkg-deb --root-owner-group -Zxz -z9 -Sextreme -b "$work/deb" "$deb"
+echo "-> $(size "$deb") MB"
+
+echo "Completing $(basename "$appimage") ($(size "$appimage") MB without the engine)..."
+(cd "$work" && "$appimage" --appimage-extract > /dev/null)
+tree="$work/squashfs-root"
+# Exactly what the .deb has, in the same place.
+resources="usr/lib/iLoathePDF"
+[[ -x "$work/deb/$resources/sidecar/iloathepdf-sidecar" ]] || { echo "the .deb has no engine in $resources" >&2; exit 1; }
+[[ ! -e "$tree/$resources/sidecar" ]] || { echo "the AppImage already has an engine" >&2; exit 1; }
+mkdir -p "$tree/$resources"
+cp -a "$work/deb/$resources/." "$tree/$resources/"
+# An AppImage is its loader followed by a squashfs image. The loader stays.
+head -c "$("$appimage" --appimage-offset)" "$appimage" > "$work/loader"
+mksquashfs "$tree" "$work/files" -root-owned -noappend -no-progress -comp zstd -Xcompression-level 22 -b 1M
+cat "$work/loader" "$work/files" > "$appimage"
+chmod 755 "$appimage"
+echo "-> $(size "$appimage") MB"
+
+echo "Checking every tool in both..."
+rm -rf "$tree"
+(cd "$work" && "$appimage" --appimage-extract > /dev/null)
+for packaged in "$work/deb" "$tree"; do
+  .venv/bin/python scripts/check-frozen-engine.py "$packaged/$resources/sidecar/iloathepdf-sidecar"
+done
+
+if [[ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
+  npx tauri signer sign "$deb"
+  npx tauri signer sign "$appimage"
+else
+  echo "No TAURI_SIGNING_PRIVATE_KEY: no update signatures."
+fi
