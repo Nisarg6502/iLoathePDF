@@ -33,6 +33,11 @@ export function isMac(): boolean {
   return typeof navigator !== "undefined" && /Macintosh|Mac OS X/.test(navigator.userAgent);
 }
 
+/** True on Windows, whose updates run an installer that asks for permission. */
+export function isWindows(): boolean {
+  return typeof navigator !== "undefined" && /Windows/.test(navigator.userAgent);
+}
+
 export function stripExt(name: string): string {
   const i = name.lastIndexOf(".");
   return i > 0 ? name.slice(0, i) : name;
@@ -41,14 +46,14 @@ export function stripExt(name: string): string {
 // A backslash, built from its char code so no escape handling can mangle it.
 const BACKSLASH = String.fromCharCode(92);
 
-/** "/" for a macOS path ("/Users/me/x.pdf"), a backslash for a Windows one. */
+/** "/" for a macOS or Linux path ("/Users/me/x.pdf"), a backslash for a Windows one. */
 export function separatorOf(path: string): string {
   return path.startsWith("/") ? "/" : BACKSLASH;
 }
 
 /**
  * A drive path ("C:" then either slash), a UNC path (two backslashes) or a
- * macOS path ("/Users/..."). Everything handed to the sidecar must be one.
+ * macOS or Linux path ("/Users/..."). Everything handed to the sidecar must be one.
  */
 export function isAbsolutePath(path: string): boolean {
   const drive = /^[a-zA-Z]:/.test(path) && (path[2] === "/" || path[2] === BACKSLASH);
@@ -62,7 +67,7 @@ export function joinPath(dir: string, name: string): string {
 }
 
 export function dirName(path: string): string {
-  // macOS: only "/" separates (a backslash is a legal file-name character),
+  // macOS and Linux: only "/" separates (a backslash is a legal file-name character),
   // and a file at the top of the disk has "/" as its folder.
   if (path.startsWith("/")) return path.slice(0, path.lastIndexOf("/")) || "/";
   const parts = path.split(/[\\/]/);

@@ -16,7 +16,9 @@
 //!   download that does not verify is discarded.
 //! * `install_update` hands the verified installer to Windows, which asks for
 //!   permission, replaces the app and reopens it. Before the app exits the
-//!   document engine is stopped, otherwise its files would be locked.
+//!   document engine is stopped, otherwise its files would be locked. On macOS
+//!   and Linux the new version replaces this one in place (a .deb install asks
+//!   for the password first) and the app restarts into it.
 
 use std::sync::Mutex;
 
@@ -203,7 +205,7 @@ pub async fn download_update(
 
 /// Runs the downloaded installer. On Windows this does not return on success:
 /// the app exits and the installer takes over (and reopens the app when it is
-/// done). On a Mac the new app replaces this one in place, then the app
+/// done). On a Mac or Linux the new app replaces this one in place, then the app
 /// restarts into it.
 #[tauri::command]
 pub async fn install_update(app: AppHandle, store: State<'_, UpdateStore>) -> Result<(), JobError> {
@@ -230,7 +232,7 @@ pub async fn install_update(app: AppHandle, store: State<'_, UpdateStore>) -> Re
         .map_err(|e| error("The update could not be started.", e))?;
 
     // The new app is in place; stop this one's engine and start the new one.
-    #[cfg(target_os = "macos")]
+    #[cfg(not(windows))]
     {
         use tauri::Manager;
         if let Some(engine) = app.state::<AppState>().sidecar.clone() {
@@ -238,7 +240,7 @@ pub async fn install_update(app: AppHandle, store: State<'_, UpdateStore>) -> Re
         }
         app.restart()
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
     {
         let _ = app;
         Ok(())

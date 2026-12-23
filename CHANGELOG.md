@@ -5,6 +5,21 @@ app under Settings → About. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.0] - 2026-12-22
+
+### Added
+- Linux app for 64-bit Intel and AMD computers: a .deb (Ubuntu 22.04,
+  Debian 12, Linux Mint 21 or newer) and an AppImage for other
+  distributions. Ghostscript, Tesseract and the document engine are bundled,
+  so OCR works without installing anything else.
+- On Linux, PDFs and images can be opened with iLoathePDF from the file
+  manager's Open With menu.
+- In-app updates on Linux: the same opt-in, signature-checked update check.
+  The AppImage replaces itself; a .deb install asks for your password.
+
+### Not yet on Linux
+- The right-click menu items that Windows and Mac have.
+
 ## [0.14.0] - 2026-12-02
 
 ### Added

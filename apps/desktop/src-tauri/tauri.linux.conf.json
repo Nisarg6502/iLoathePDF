@@ -1,0 +1,14 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "bundle": {
+    "targets": ["appimage", "deb"],
+    "category": "Productivity",
+    "linux": {
+      "deb": {
+        "section": "utils",
+        "recommends": ["fonts-dejavu-core"],
+        "desktopTemplate": "linux/iloathepdf.desktop"
+      }
+    }
+  }
+}

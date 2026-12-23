@@ -62,7 +62,12 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install pip-audit
-      - run: pip-audit -r apps/desktop/sidecar/requirements.txt --no-deps --disable-pip
+      # Reviewed and judged not reachable; delete an entry once a fix is out.
+      #   CVE-2026-137940: Pillow crashes when ImageMath divides (or takes a
+      #   modulo of) an image by -1. Nothing in the engine or the libraries it
+      #   uses does that: only Pillow's animated-GIF writer uses ImageMath, to
+      #   multiply. No fixed Pillow exists yet (13.0.0 is the newest).
+      - run: pip-audit -r apps/desktop/sidecar/requirements.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
 
   cargo-audit:
     name: cargo audit

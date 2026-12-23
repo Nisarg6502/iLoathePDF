@@ -66,6 +66,9 @@ def _font_dirs() -> list[Path]:
         Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts",
         Path("/usr/share/fonts/truetype/dejavu"),
         Path("/usr/share/fonts/dejavu"),
+        Path("/usr/share/fonts/dejavu-sans-fonts"),  # Fedora
+        Path("/usr/share/fonts/dejavu-sans-mono-fonts"),
+        Path("/usr/share/fonts/TTF"),  # Arch
         Path("/Library/Fonts"),
         Path("/System/Library/Fonts/Supplemental"),
     ]

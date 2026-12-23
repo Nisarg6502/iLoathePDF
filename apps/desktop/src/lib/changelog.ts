@@ -19,6 +19,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "0.15.0",
+    date: "2026-12-22",
+    highlights: [
+      "iLoathePDF now runs on Linux too: a .deb for Ubuntu, Debian and Mint, and an AppImage for other distributions, both from the website.",
+      "Everything is included on Linux, text recognition for scanned PDFs as well, so there is nothing else to install.",
+      "Updates work the same on Linux: turn on the update check in Settings and the app restarts into the new version when you're ready.",
+    ],
+  },
+  {
     version: "0.14.0",
     date: "2026-12-02",
     highlights: [
