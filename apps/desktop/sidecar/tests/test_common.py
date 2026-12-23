@@ -127,3 +127,19 @@ def test_find_tesseract_raises_tesseract_missing_when_nothing_found(monkeypatch)
     with pytest.raises(OpError) as exc:
         find_tesseract()
     assert exc.value.code == "TESSERACT_MISSING"
+
+
+def test_restore_library_path_gives_children_the_original_value():
+    from ops._common import restore_library_path
+
+    env = {"LD_LIBRARY_PATH": "/app/_internal", "LD_LIBRARY_PATH_ORIG": "/opt/lib"}
+    restore_library_path(env, frozen=True)
+    assert env == {"LD_LIBRARY_PATH": "/opt/lib"}
+
+    env = {"LD_LIBRARY_PATH": "/app/_internal"}
+    restore_library_path(env, frozen=True)
+    assert env == {}
+
+    env = {"LD_LIBRARY_PATH": "/mine"}
+    restore_library_path(env, frozen=False)
+    assert env == {"LD_LIBRARY_PATH": "/mine"}

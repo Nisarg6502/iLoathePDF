@@ -210,6 +210,30 @@ def open_pdf_with_password(path: Path, password: str):
 
 
 # --------------------------------------------------------------------------
+# environment for helper programs
+# --------------------------------------------------------------------------
+
+def restore_library_path(env, frozen: bool | None = None) -> None:
+    """Undo PyInstaller's LD_LIBRARY_PATH for the programs the engine starts.
+
+    On Linux the frozen engine runs with LD_LIBRARY_PATH pointing at its own
+    bundled libraries. Ghostscript and Tesseract inherit it and could load
+    those instead of the ones they were built with. The bootloader keeps the
+    original value in LD_LIBRARY_PATH_ORIG. This process has already read the
+    variable, so changing it here affects only its children.
+    """
+    if frozen is None:
+        frozen = bool(getattr(sys, "frozen", False)) and sys.platform.startswith("linux")
+    if not frozen:
+        return
+    original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original:
+        env["LD_LIBRARY_PATH"] = original
+    else:
+        env.pop("LD_LIBRARY_PATH", None)
+
+
+# --------------------------------------------------------------------------
 # ghostscript discovery (shared by pdf_compress and pdf_to_img)
 # --------------------------------------------------------------------------
 

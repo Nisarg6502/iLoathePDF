@@ -32,7 +32,7 @@ fi
 if [[ -x vendor/ghostscript/bin/gs && -z "${REBUILD_GHOSTSCRIPT:-}" ]]; then
   echo "Using the Ghostscript already in vendor/ (REBUILD_GHOSTSCRIPT=1 to rebuild)."
 else
-  bash scripts/build-ghostscript-macos.sh
+  bash scripts/build-ghostscript.sh
 fi
 
 bash scripts/build-sidecar.sh
