@@ -10,6 +10,7 @@ if [[ -z "${INSIDE_SESSION:-}" ]]; then
 fi
 work="$(mktemp -d)"; cd "$work"
 "$new" --appimage-extract > /dev/null
+echo "Biggest files (KB):"; find squashfs-root -type f -printf "%k %P\n" | sort -rn | sed -n 1,30p
 head -c "$("$new" --appimage-offset)" "$new" > loader
 for block in 128K 256K 1M; do
   mksquashfs squashfs-root files -root-owned -noappend -no-progress -quiet -comp zstd -Xcompression-level 22 -b "$block" > /dev/null
