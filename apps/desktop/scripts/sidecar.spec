@@ -102,6 +102,7 @@ def one_copy_each(entries):
     """
     if sys.platform == "win32":
         return entries
+
     def in_wheel(dest):
         return ".libs/" in dest or ".dylibs/" in dest
 
