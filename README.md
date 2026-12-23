@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://iloathepdf.com/"><b>Try the web app</b></a> ·
-  <a href="https://iloathepdf.com/download"><b>Download for Windows or Mac</b></a> ·
+  <a href="https://iloathepdf.com/download"><b>Download for Windows, Mac or Linux</b></a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
@@ -32,7 +32,7 @@ so every file you feed them gets uploaded to someone else's server. That's
 fine for a holiday photo. It's not fine for an Aadhaar card, a PAN card, a
 signed contract, or anything else you'd rather not hand to a stranger's
 backend. iLoathePDF does the same jobs with the same quality of interface,
-without the upload — as a desktop app for Windows and macOS that is offline unless you opt in to an update check, and
+without the upload — as a desktop app for Windows, macOS and Linux that is offline unless you opt in to an update check, and
 as a website that processes files client-side and never sends them anywhere.
 
 | | Typical online PDF sites | iLoathePDF |
@@ -72,13 +72,21 @@ this once.
 Once it has run, right-click PDFs, images or ZIP files in Finder and open
 **Quick Actions** for iLoathePDF's items (switch them off in Settings).
 
+**Desktop (Linux, 64-bit Intel or AMD):** from the
+[download page](https://iloathepdf.com/download?os=linux). On Ubuntu 22.04,
+Debian 12, Linux Mint 21 or newer take the `.deb` and install it with
+`sudo apt install ./iLoathePDF-linux.deb`. On other distributions take the
+AppImage, make it executable (`chmod +x iLoathePDF-linux.AppImage`) and run it.
+Ghostscript and Tesseract are included. The right-click menu items are not
+available on Linux yet.
+
 **Web:** nothing to install. Open <https://iloathepdf.com/>.
 
 ## Two ways to run it
 
 | | [Desktop app](apps/desktop) | [Web app](apps/web) |
 | --- | --- | --- |
-| **Install** | Windows installer or Mac disk image | None — open the link |
+| **Install** | Windows installer, Mac disk image, or Linux `.deb` / AppImage | None — open the link |
 | **Engine** | Native Rust + Python + Ghostscript | `pdf-lib` / `pdf.js`, in your browser |
 | **File size limits** | Disk-bound | ~200 MB (browser memory) |
 | **Batch / whole folders** | Yes | No |
@@ -194,7 +202,7 @@ in [`docs/archive/specs`](docs/archive/specs) and
 ```
 iLoathePDF/
 ├── apps/
-│   ├── desktop/   the Windows and macOS app — see apps/desktop/README.md
+│   ├── desktop/   the Windows, macOS and Linux app — see apps/desktop/README.md
 │   └── web/       the website — see apps/web
 ├── packages/
 │   └── i18n/      interface translations shared by both apps

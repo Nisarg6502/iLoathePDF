@@ -27,10 +27,10 @@ const FAQS: [string, React.ReactNode][] = [
     msg("The web app's tool code loads once with the page, then makes no further requests — it keeps working with no connection. The desktop app never needs one in the first place."),
   ],
   [
-    msg("What about macOS or Linux?"),
+    msg("Is there a desktop app for macOS and Linux?"),
     <Trans
-      i18nKey="There's no installer for those yet — the web app runs all but one of the same tools in any modern browser on any OS (PDF to Excel needs the desktop build). See <a>browser support</a> for the specifics."
-      components={{ a: <Link to="/how-it-works" className="text-accent" /> }}
+      i18nKey="Yes. It runs on Windows, macOS and Linux, and every version is free: see <a>the download page</a>. On anything else, the web app runs nearly all of the same tools in any modern browser; see <b>browser support</b> for the specifics."
+      components={{ a: <Link to="/download" className="text-accent" />, b: <Link to="/how-it-works" className="text-accent" /> }}
     />,
   ],
 ];

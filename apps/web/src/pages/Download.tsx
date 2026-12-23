@@ -14,14 +14,19 @@ const LATEST = "https://github.com/Nisarg6502/iLoathePDF/releases/latest/downloa
 const WINDOWS_URL = `${LATEST}/iLoathePDF-setup.exe`;
 const MAC_APPLE_SILICON_URL = `${LATEST}/iLoathePDF-mac-apple-silicon.dmg`;
 const MAC_INTEL_URL = `${LATEST}/iLoathePDF-mac-intel.dmg`;
+const LINUX_DEB_URL = `${LATEST}/iLoathePDF-linux.deb`;
+const LINUX_APPIMAGE_URL = `${LATEST}/iLoathePDF-linux.AppImage`;
 
-type Os = "windows" | "mac";
+type Os = "windows" | "mac" | "linux";
 
-/** ?os=mac or ?os=windows wins (for links); otherwise the visitor's own system. */
+/** ?os=mac, ?os=windows or ?os=linux wins (for links); otherwise the visitor's own system. */
 function initialOs(param: string | null): Os {
-  if (param === "mac" || param === "windows") return param;
+  if (param === "mac" || param === "windows" || param === "linux") return param;
   if (typeof navigator === "undefined") return "windows";
-  return /Macintosh|Mac OS X/.test(navigator.userAgent) ? "mac" : "windows";
+  const agent = navigator.userAgent;
+  if (/Macintosh|Mac OS X/.test(agent)) return "mac";
+  // Android phones and Chromebooks aside: neither runs these packages as is.
+  return /Linux/.test(agent) && !/Android/.test(agent) ? "linux" : "windows";
 }
 
 const BUTTON =
@@ -40,6 +45,7 @@ function OsSwitch({ os, onChange }: { os: Os; onChange: (os: Os) => void }) {
   const options: [Os, string][] = [
     ["windows", t("Windows")],
     ["mac", t("macOS")],
+    ["linux", t("Linux")],
   ];
   return (
     <LayoutGroup id="download-os">
@@ -131,6 +137,45 @@ function MacPanel() {
   );
 }
 
+function LinuxPanel() {
+  const { t } = useTranslation();
+  const code = "select-all rounded-md bg-surface-3 px-1.5 py-0.5 font-mono text-[11.5px] text-text";
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <a href={LINUX_DEB_URL} className={BUTTON}>
+          <DownloadIcon />
+          {t("Download for Ubuntu, Debian and Mint")}
+        </a>
+        <span className="font-mono text-[12px] text-muted">{t(".deb, 64-bit")}</span>
+      </div>
+      <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
+        <Trans
+          i18nKey="Other distribution, such as Fedora or Arch? <a>Download the AppImage</a>, one file that runs without installing."
+          components={{ a: <a href={LINUX_APPIMAGE_URL} className="text-accent" /> }}
+        />
+      </p>
+
+      <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div className="border-b border-border px-4.5 py-3.5 text-[13px] font-semibold">{t("Installing it")}</div>
+        <div className="flex flex-col gap-3 px-4.5 py-4 text-[13.5px] leading-relaxed">
+          <p>
+            <strong className="font-semibold">.deb</strong> {t("Open the downloaded file and choose Install, or run this in the folder it is in:")}{" "}
+            <code className={code}>sudo apt install ./iLoathePDF-linux.deb</code>
+          </p>
+          <p>
+            <strong className="font-semibold">AppImage</strong> {t("Allow it to run once, in the file's Properties or with this command, then double-click it:")}{" "}
+            <code className={code}>chmod +x iLoathePDF-linux.AppImage</code>
+          </p>
+        </div>
+        <div className="border-t border-border px-4.5 py-3.5 text-[12.5px] leading-relaxed text-muted">
+          {t("Needs Ubuntu 22.04, Debian 12, Linux Mint 21 or anything newer, on an Intel or AMD computer.")}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function Download() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
@@ -148,7 +193,7 @@ export function Download() {
     <div className="mx-auto max-w-[1100px] px-5 sm:px-8 py-14">
       <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-[1fr_400px]">
         <div>
-          <span className="font-mono text-[10.5px] font-bold tracking-[0.15em] text-accent">{t("WINDOWS · MACOS")}</span>
+          <span className="font-mono text-[10.5px] font-bold tracking-[0.15em] text-accent">{t("WINDOWS · MACOS · LINUX")}</span>
           <h1 className="mt-4 text-[40px] font-semibold leading-[1.05] tracking-[-0.035em]">
             {t("All twenty-four tools, with no browser in the way.")}
           </h1>
@@ -160,19 +205,13 @@ export function Download() {
             <OsSwitch os={os} onChange={setOs} />
           </div>
           <div id={`os-panel-${os}`} role="tabpanel" aria-labelledby={`os-tab-${os}`} className="mt-5">
-            {os === "windows" ? <WindowsPanel /> : <MacPanel />}
+            {os === "windows" ? <WindowsPanel /> : os === "mac" ? <MacPanel /> : <LinuxPanel />}
           </div>
 
           <p className="mt-6 text-[13.5px] leading-relaxed text-muted">
             <Trans
               i18nKey="Builds are published from <a>the project's GitHub Releases</a>."
               components={{ a: <a href={RELEASES_URL} className="text-accent" /> }}
-            />
-          </p>
-          <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
-            <Trans
-              i18nKey="No installer for Linux yet. It works fine in the browser version: <a>open the tools</a> instead."
-              components={{ a: <Link to="/tools" className="text-accent" /> }}
             />
           </p>
           <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
@@ -207,7 +246,8 @@ export function Download() {
         </div>
       </div>
 
-      <section className="mt-20 grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_600px]">
+      {/* The right-click menu exists on Windows and macOS only. */}
+      {os === "linux" ? null : <section className="mt-20 grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_600px]">
         <div>
           <span className="font-mono text-[10.5px] font-bold tracking-[0.15em] text-accent">{t("RIGHT-CLICK MENU")}</span>
           <h2 className="mt-3 text-[28px] font-semibold leading-[1.1] tracking-[-0.03em]">{t("Right-click, and it's done.")}</h2>
@@ -222,7 +262,7 @@ export function Download() {
           </p>
         </div>
         <RightClickDemo os={os} />
-      </section>
+      </section>}
     </div>
   );
 }

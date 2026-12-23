@@ -1,6 +1,6 @@
 # iLoathePDF
 
-A desktop app for Windows and macOS for merging, splitting, compressing and converting PDFs
+A desktop app for Windows, macOS and Linux for merging, splitting, compressing and converting PDFs
 and images — where nothing is ever uploaded.
 
 The tools that do this well are websites, so every file goes to someone else's
