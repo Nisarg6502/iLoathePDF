@@ -10,7 +10,7 @@
 # against a newer glibc does not start on an older one.
 #
 # Needs (apt): build-essential curl file patchelf xdg-utils libssl-dev
-# libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev tesseract-ocr tesseract-ocr-eng
+# libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev squashfs-tools tesseract-ocr tesseract-ocr-eng
 #
 # With TAURI_SIGNING_PRIVATE_KEY set (releases), both packages also get the
 # signature (.sig) that installed copies check an update against.
@@ -40,12 +40,12 @@ bash scripts/build-sidecar.sh
 export APPIMAGE_EXTRACT_AND_RUN=1
 export NO_STRIP=true
 
-tauri_args=(build --verbose)
-if [[ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
-  echo "No TAURI_SIGNING_PRIVATE_KEY: building without update signatures."
-  tauri_args+=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
-fi
-npx tauri "${tauri_args[@]}"
+# The AppImage is assembled without the engine, Ghostscript and Tesseract:
+# linuxdeploy would copy every library in them a second time.
+# pack-linux.sh puts them in, and signs both packages once they are final.
+npx tauri build --verbose --bundles deb --config '{"bundle":{"createUpdaterArtifacts":false}}'
+npx tauri bundle --verbose --bundles appimage --config '{"bundle":{"createUpdaterArtifacts":false,"resources":null}}'
+bash scripts/pack-linux.sh
 
 echo "Built:"
 ls -lh src-tauri/target/release/bundle/appimage/*.AppImage* src-tauri/target/release/bundle/deb/*.deb*

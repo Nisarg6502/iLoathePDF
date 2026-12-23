@@ -19,6 +19,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "0.15.1",
+    date: "2026-12-24",
+    highlights: [
+      "Smaller downloads and less space on disk, with the same tools and the same results: about 40 MB instead of 60 on Windows, 37 instead of 72 on Mac (Apple Silicon), and 51 instead of 112 for the Linux .deb. The app carried files it never used, some of them twice.",
+      "Updating on Windows now also clears out files left over from earlier versions.",
+    ],
+  },
+  {
     version: "0.15.0",
     date: "2026-12-22",
     highlights: [

@@ -31,6 +31,7 @@ __pycache__/
 .pytest_cache/
 build/
 *.spec
+!apps/desktop/scripts/sidecar.spec
 
 # Rust
 src-tauri/target/

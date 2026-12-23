@@ -14,7 +14,7 @@ import { tr, useTranslation } from "@iloathepdf/i18n";export function HowItWorks
     [tr("Saves to a folder you pick"), tr("Downloads only"), tr("Yes")],
     [tr("Ghostscript-grade compression"), tr("Preview only"), tr("Full")],
     [tr("Table extraction to Excel"), "No", tr("Yes")],
-    [tr("Install required"), tr("None"), tr("14 MB installer")],
+    [tr("Install required"), tr("None"), tr("40 MB installer (Windows)")],
   ];
 
   return (

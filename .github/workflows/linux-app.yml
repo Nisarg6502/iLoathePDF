@@ -71,7 +71,7 @@ jobs:
           for attempt in 1 2 3; do
             sudo timeout -k 10 300 sh -c 'dpkg --configure -a && apt-get update -q && DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y -q "$@"' sh \
               build-essential curl file patchelf xdg-utils libssl-dev \
-              libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev tesseract-ocr tesseract-ocr-eng && exit 0
+              libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev squashfs-tools tesseract-ocr tesseract-ocr-eng && exit 0
             echo "attempt $attempt failed"
           done
           exit 1

@@ -72,15 +72,14 @@ and building the installer.
 official Artifex release
 ([gs10071w64.exe](https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/tag/gs10071),
 sha256 `3a4c28d0aac47aa7cccd35a5932c55110376e9dbd966898dde388b7faba444a4`),
-silent-installed with `/S /D=`. `find_ghostscript()` looks there first and
-`bundle.resources` ships the whole folder — Ghostscript needs its `Resource/`
-and `lib/` directories beside the executable, not just the two binaries.
-`ILOATHEPDF_GS` overrides the path for ad-hoc testing.
+put there by `scripts/vendor-ghostscript.ps1` (the release workflow runs it
+too). `find_ghostscript()` looks there first and `bundle.resources` ships the
+whole folder. `ILOATHEPDF_GS` overrides the path for ad-hoc testing.
 
-After installing or extracting it, run `scripts/prune-ghostscript.ps1` (the
-release workflow does). It deletes the ~50 MB the app never uses (manuals,
-examples, the GUI console, and a VC++ redistributable installer that
-extraction never runs), copies the MSVC runtime DLLs that `gsdll64.dll` needs
+That script ends with `scripts/prune-ghostscript.ps1`. It deletes the ~65 MB
+the app never uses (manuals, examples, the GUI console, a VC++ redistributable
+installer that extraction never runs, and `Resource/`, whose files are all
+built into `gsdll64.dll`), keeps the two files PDF/A needs, copies the MSVC runtime DLLs that `gsdll64.dll` needs
 into `bin/` so Ghostscript works on PCs without the VC++ redistributable, and
 smoke-tests the result.
 

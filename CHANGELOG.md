@@ -5,6 +5,19 @@ app under Settings → About. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.1] - 2026-12-24
+
+### Changed
+- Smaller downloads, and less space on disk, with the same tools and the same
+  results: about 40 MB instead of 60 on Windows, 37 instead of 72 on Mac
+  (Apple Silicon), 51 instead of 112 for the Linux .deb and 138 instead of
+  155 for the AppImage. The app carried files it never used, some of them
+  twice.
+
+### Fixed
+- Updating on Windows now removes the files that the new version no longer
+  has, instead of leaving them in the app's folder.
+
 ## [0.15.0] - 2026-12-22
 
 ### Added

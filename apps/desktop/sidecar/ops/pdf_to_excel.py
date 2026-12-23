@@ -10,6 +10,7 @@ with nothing useful in it, the same "refuse a mismatched input" discipline
 """
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 from ._common import (
@@ -43,15 +44,22 @@ def run(params: dict, progress: ProgressFn) -> dict:
     # Reuse the same pikepdf-backed encrypted/corrupt checks every other op
     # uses, before pdfplumber (built on pdfminer.six, not pikepdf) ever
     # touches the file.
+    source: str | io.BytesIO = str(path)
     with open_pdf(path) as check:
         total_pages = len(check.pages)
+        if check.is_encrypted:
+            # Only an owner password: it opens freely, but the content is still
+            # encrypted. pikepdf decrypts it here, because pdfminer would need
+            # `cryptography`, which the packaged engine leaves out.
+            source = io.BytesIO()
+            check.save(source, encryption=False)
 
     progress(5, f"Scanning {total_pages} page(s) for tables")
 
     wb = openpyxl.Workbook()
     sheets_written = 0
 
-    with pdfplumber.open(str(path)) as pdf:
+    with pdfplumber.open(source) as pdf:
         for index, page in enumerate(pdf.pages):
             page_no = index + 1
             try:
