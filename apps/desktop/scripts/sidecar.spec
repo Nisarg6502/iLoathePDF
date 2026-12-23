@@ -147,6 +147,9 @@ a = Analysis(
     hiddenimports=hidden,
     runtime_hooks=[str(scripts / "sidecar_stubs.py")],
     excludes=excluded,
+    # LGPL: whoever has the app must be able to swap it for their own copy, so
+    # it stays a plain file (THIRD_PARTY_NOTICES.md).
+    module_collection_mode={"img2pdf": "py"},
 )
 
 files = one_copy_each(a.binaries + a.datas)

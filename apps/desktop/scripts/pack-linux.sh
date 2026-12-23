@@ -41,9 +41,20 @@ cat "$work/loader" "$work/files" > "$appimage"
 chmod 755 "$appimage"
 echo "-> $(size "$appimage") MB"
 
-echo "Checking every tool in both..."
 rm -rf "$tree"
 (cd "$work" && "$appimage" --appimage-extract > /dev/null)
+
+# Tauri writes the package type into the app, and in-app updates go by it. The
+# app may also contain every type's name, so compare: each has its own once more.
+marks() { grep -aoF "__TAURI_BUNDLE_TYPE_VAR_$1" "$2/usr/bin/iloathepdf" | wc -l || true; }
+if [[ "$(marks UNK "$work/deb")$(marks UNK "$tree")" != 00 ]] ||
+  (("$(marks DEB "$work/deb")" <= "$(marks DEB "$tree")")) ||
+  (("$(marks APP "$tree")" <= "$(marks APP "$work/deb")")); then
+  echo "the packages are not marked as a .deb and an AppImage: in-app updates would fail" >&2
+  exit 1
+fi
+
+echo "Checking every tool in both..."
 for packaged in "$work/deb" "$tree"; do
   .venv/bin/python scripts/check-frozen-engine.py "$packaged/$resources/sidecar/iloathepdf-sidecar"
 done

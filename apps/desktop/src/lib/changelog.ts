@@ -19,6 +19,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "0.15.1",
+    date: "2026-12-24",
+    highlights: [
+      "Smaller downloads and less space on disk, with the same tools and the same results: the app carried files it never used, some of them twice.",
+      "Updating on Windows now also clears out files left over from earlier versions.",
+    ],
+  },
+  {
     version: "0.15.0",
     date: "2026-12-22",
     highlights: [

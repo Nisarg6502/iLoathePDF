@@ -165,6 +165,15 @@ jobs:
           mkdir -p shots
           bash apps/desktop/scripts/check-linux-package.sh ${{ matrix.kind }} packages/${{ matrix.file }} shots/ubuntu-fuse.png
 
+      - name: TEMPORARY - measure startup by block size
+        if: matrix.image == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y -qq squashfs-tools
+          gh release download v0.15.0 -R ${{ github.repository }} --pattern iLoathePDF-linux.AppImage --output old.AppImage
+          bash apps/desktop/scripts/measure-appimage.sh packages/${{ matrix.file }} old.AppImage
+
       - name: Check in a clean container
         if: matrix.image != ''
         run: bash apps/desktop/scripts/check-linux-in-container.sh ${{ matrix.image }} ${{ matrix.kind }} packages/${{ matrix.file }} shots

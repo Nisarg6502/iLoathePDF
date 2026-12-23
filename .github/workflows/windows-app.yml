@@ -76,10 +76,14 @@ jobs:
           npm run build:app
           if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
-      - name: Install it and check the installed copy
+      # 0.15.0 is the last version with the older, larger set of files.
+      - name: Install it over 0.15.0 and check the installed copy
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $installer = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
-          ./scripts/check-windows-app.ps1 $installer.FullName
+          gh release download v0.15.0 --pattern iLoathePDF-setup.exe --output "$env:RUNNER_TEMP\older-setup.exe"
+          ./scripts/check-windows-app.ps1 $installer.FullName "$env:RUNNER_TEMP\older-setup.exe"
 
       - name: Keep the installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

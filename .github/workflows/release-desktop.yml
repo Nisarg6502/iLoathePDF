@@ -21,7 +21,7 @@ jobs:
   windows:
     name: Windows installer
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     # The "release" environment only deploys from `main` and `v*.*.*` tags, so a
     # feature branch can never run this workflow with the signing key.
     environment: release
@@ -88,6 +88,17 @@ jobs:
           # apps/desktop/src-tauri/tauri.conf.json.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      # 0.15.0 is the last version with the older, larger set of files.
+      - name: Install it over 0.15.0 and check the installed copy
+        working-directory: apps/desktop
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
+          gh release download v0.15.0 --pattern iLoathePDF-setup.exe --output "$env:RUNNER_TEMP\older-setup.exe"
+          ./scripts/check-windows-app.ps1 $installer.FullName "$env:RUNNER_TEMP\older-setup.exe"
 
       - name: Locate installer
         id: installer

@@ -30,7 +30,7 @@ workflow over generality.
 | PDF previews | PDF.js in the webview | Read-only thumbnails, no round-trip to the engine |
 | Images | Pillow + pillow-heif | |
 | Image → PDF | img2pdf | Embeds JPEG losslessly, no recompression |
-| Packaging | PyInstaller (onedir) → Tauri bundler → NSIS `.exe` | |
+| Packaging | PyInstaller (onedir, `scripts/sidecar.spec`) → Tauri bundler → NSIS `.exe`, `.dmg`, `.deb`, AppImage | `scripts/check-frozen-engine.py` compares every tool with the source |
 
 ### Rejected alternatives, and why
 

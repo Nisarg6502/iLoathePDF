@@ -37,7 +37,7 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle
 root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root / "sidecar"))
 import main as source_engine  # noqa: E402
-from ops._common import find_ghostscript  # noqa: E402
+from ops._common import OpError, find_ghostscript, find_tesseract  # noqa: E402
 
 pillow_heif.register_heif_opener()
 IMAGES = {".png", ".jpg", ".webp", ".heic"}
@@ -105,17 +105,20 @@ def make_inputs(folder: Path) -> None:
                 archive.write(folder / member, f"inside/{member}")
 
 
-def jobs(given: Path, out: Path):
-    """(tool, params) for one run. `out` differs between the two engines."""
+def jobs(given: Path, out: Path, ocr: bool):
+    """(tool, params) for one run, plus the error code if it has to refuse.
+
+    `out` differs between the two engines. `ocr`: Tesseract is there to use.
+    """
     src = lambda name: str(given / name)  # noqa: E731
     to = lambda name: str(out / name)  # noqa: E731
     small = base64.b64encode((given / "small.png").read_bytes()).decode()
     box = {"page": 0, "x_pct": 0.1, "y_pct": 0.1, "w_pct": 0.3, "h_pct": 0.1}
 
     yield "pdf.info", {"input": src("table.pdf")}
-    yield "pdf.info", {"input": src("locked.pdf")}
-    yield "pdf.info", {"input": src("photo.jpg")}
-    yield "pdf.info", {"input": src("not there.pdf")}
+    yield "pdf.info", {"input": src("locked.pdf")}, "ENCRYPTED_PDF"
+    yield "pdf.info", {"input": src("photo.jpg")}, "CORRUPT_PDF"
+    yield "pdf.info", {"input": src("not there.pdf")}, "FILE_NOT_FOUND"
     yield "pdf.merge", {"inputs": [{"path": src("table.pdf")}, {"path": src("fonts.pdf")}], "output": to("merged.pdf")}
     yield "pdf.split", {"input": to("merged.pdf"), "mode": "every", "every": 1, "output_dir": to("split"), "base_name": "s"}
     yield "pdf.organize", {"input": src("table.pdf"), "output": to("organized.pdf"), "order": [1, 0], "rotations": {"0": 90}}
@@ -130,7 +133,7 @@ def jobs(given: Path, out: Path):
     ]}
     yield "pdf.protect", {"input": src("table.pdf"), "output": to("protected.pdf"), "mode": "protect", "password": PASSWORD}
     yield "pdf.protect", {"input": to("protected.pdf"), "output": to("unlocked.pdf"), "mode": "unlock", "password": PASSWORD}
-    yield "pdf.protect", {"input": to("protected.pdf"), "output": to("no.pdf"), "mode": "unlock", "password": "wrong"}
+    yield "pdf.protect", {"input": to("protected.pdf"), "output": to("no.pdf"), "mode": "unlock", "password": "wrong"}, "WRONG_PASSWORD"
     yield "pdf.watermark", {"input": src("table.pdf"), "output": to("text-mark.pdf"), "mode": "watermark", "pages": "all", "watermark": {
         "content": "text", "text": "DRAFT café", "font_size": 48, "color": "#888888", "opacity": 0.35, "rotation": 45, "placement": "tiled"}}
     yield "pdf.watermark", {"input": src("table.pdf"), "output": to("image-mark.pdf"), "mode": "watermark", "pages": "first", "watermark": {
@@ -145,11 +148,10 @@ def jobs(given: Path, out: Path):
     yield "pdf.flatten", {"input": src("table.pdf"), "output": to("flat.pdf")}
     yield "pdf.clean", {"input": src("scan.pdf"), "output": to("clean.pdf")}
     yield "pdf.repair", {"input": src("table.pdf"), "output": to("repaired.pdf")}
-    # Where Tesseract is not bundled, both engines have to say so.
-    yield "pdf.ocr", {"input": src("scan.pdf"), "output": to("ocr.pdf")}
-    yield "pdf.ocr", {"input": to("ocr.pdf"), "output": to("ocr-again.pdf")}
-    for name in ("table", "owner-locked", "locked", "scan"):
-        yield "pdf.to_excel", {"input": src(f"{name}.pdf"), "output": to(f"{name}.xlsx")}
+    yield "pdf.ocr", {"input": src("scan.pdf"), "output": to("ocr.pdf")}, None if ocr else "TESSERACT_MISSING"
+    yield "pdf.ocr", {"input": src("table.pdf"), "output": to("no.pdf")}, "ALREADY_HAS_TEXT"
+    for name, refusal in (("table", None), ("owner-locked", None), ("locked", "ENCRYPTED_PDF"), ("scan", "NO_TABLES_FOUND")):
+        yield "pdf.to_excel", {"input": src(f"{name}.pdf"), "output": to(f"{name}.xlsx")}, refusal
     pictures = [src(n) for n in ("photo.heic", "photo.webp", "photo.bmp", "grey.tif", "palette.gif", "small.png")]
     yield "img.convert", {"inputs": pictures, "output_dir": to("jpg"), "format": "jpg", "quality": 85, "strip_metadata": False}
     yield "img.convert", {"inputs": pictures[:1], "output_dir": to("png"), "format": "png"}
@@ -165,12 +167,12 @@ def jobs(given: Path, out: Path):
         yield "zip.extract", {"input": src(f"{name}.zip"), "mode": "folder", "output_dir": to("unzipped")}
 
 
-def run(command: list[str], given: Path, out: Path, env: dict) -> list[tuple[str, dict]]:
+def run(command: list[str], todo: list[tuple], out: Path, env: dict) -> list[tuple[str, dict]]:
     replies = []
     out.mkdir()
     with open(out.with_suffix(".log"), "w", encoding="utf-8") as log:
         engine = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, env=env, encoding="utf-8")
-        for number, (op, params) in enumerate(jobs(given, out)):
+        for number, (op, params, *_) in enumerate(todo):
             if "output_dir" in params:
                 Path(params["output_dir"]).mkdir(exist_ok=True)
             engine.stdin.write(json.dumps({"id": str(number), "op": op, "params": params}) + "\n")
@@ -252,17 +254,24 @@ def main() -> None:
         given = work / "in"
         given.mkdir()
         make_inputs(given)
-        untested = set(source_engine.DISPATCH) - {op for op, _ in jobs(given, work)}
+        try:
+            ocr = bool(find_tesseract())
+        except OpError:  # only the Linux app has it so far
+            ocr = False
+        todo = {side: list(jobs(given, work / side, ocr)) for side in ("source", "packaged")}
+        untested = set(source_engine.DISPATCH) - {op for op, *_ in todo["source"]}
         if untested:
             sys.exit(f"no job here for: {', '.join(sorted(untested))}")
 
         with ThreadPoolExecutor(4) as pool:
-            expected = pool.submit(run, [sys.executable, str(root / "sidecar" / "main.py")], given, work / "source", dict(os.environ))
-            actual = pool.submit(run, [str(engine)], given, work / "packaged", tested_env)
+            expected = pool.submit(run, [sys.executable, str(root / "sidecar" / "main.py")], todo["source"], work / "source", dict(os.environ))
+            actual = pool.submit(run, [str(engine)], todo["packaged"], work / "packaged", tested_env)
             replies = list(zip(expected.result(), actual.result()))
-            for (op, wanted), (_, got) in replies:
-                if wanted.get("code") == "INTERNAL":
-                    problems.append(f"{op}: fails in the source too: {wanted['message']}")
+            refusals = [(*rest, None)[0] for _, _, *rest in todo["source"]]
+            for ((op, wanted), (_, got)), refusal in zip(replies, refusals, strict=True):
+                # Both run the same Ghostscript and Tesseract: agreeing is not enough.
+                if wanted.get("code") != refusal:
+                    problems.append(f"{op}: {wanted.get('code')} even from source, expected {refusal}. {wanted.get('message', '')}")
                 elif outcome(wanted) != outcome(got):
                     problems.append(f"{op}: {outcome(wanted)} from source, {outcome(got)} packaged. {got.get('message', '')}")
 

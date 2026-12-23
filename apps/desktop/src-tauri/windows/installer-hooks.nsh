@@ -53,6 +53,41 @@
 ; Explorer right-click submenu (context-menu.nsh, next to this file).
 !include /CHARSET=UTF8 "${__FILEDIR__}\context-menu.nsh"
 
+; ---------------------------------------------------------------------------
+; An update copies the new files over the old ones and removes nothing, so
+; whatever a version stops shipping would stay on disk for good. The engine
+; would even load it: Python imports what it finds in its folder. Both folders
+; hold only our own files, all of which are about to be copied again.
+; ---------------------------------------------------------------------------
+
+!macro ILP_REMOVE_OLD_FILES
+  ; Never delete under a running app. The template makes this same check, but
+  ; only after this hook.
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  Push $0
+  ${If} ${FileExists} "$INSTDIR\sidecar\iloathepdf-sidecar.exe"
+    ; The engine quits a moment after the app, and its files are locked until
+    ; then. Wait for that, up to 10 seconds.
+    ${For} $0 1 20
+      Delete "$INSTDIR\sidecar\iloathepdf-sidecar.exe"
+      ${IfNot} ${FileExists} "$INSTDIR\sidecar\iloathepdf-sidecar.exe"
+        ${ExitFor}
+      ${EndIf}
+      Sleep 500
+    ${Next}
+    RMDir /r "$INSTDIR\sidecar"
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\vendor\ghostscript\bin\gswin64c.exe"
+    RMDir /r "$INSTDIR\vendor\ghostscript"
+  ${EndIf}
+  ClearErrors
+  Pop $0
+!macroend
+
+!macro NSIS_HOOK_PREINSTALL
+  !insertmacro ILP_REMOVE_OLD_FILES
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
   Push $0
 
