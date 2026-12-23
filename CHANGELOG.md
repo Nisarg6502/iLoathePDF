@@ -10,7 +10,7 @@ app under Settings → About. Format follows
 ### Changed
 - Smaller downloads, and less space on disk, with the same tools and the same
   results: about 40 MB instead of 60 on Windows, 37 instead of 72 on Mac
-  (Apple Silicon), 51 instead of 112 for the Linux .deb and APPIMAGE_MB instead of
+  (Apple Silicon), 51 instead of 112 for the Linux .deb and 129 instead of
   155 for the AppImage. The app carried files it never used, some of them
   twice.
 
