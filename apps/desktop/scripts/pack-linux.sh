@@ -36,7 +36,9 @@ mkdir -p "$tree/$resources"
 cp -a "$work/deb/$resources/." "$tree/$resources/"
 # An AppImage is its loader followed by a squashfs image. The loader stays.
 head -c "$("$appimage" --appimage-offset)" "$appimage" > "$work/loader"
-mksquashfs "$tree" "$work/files" -root-owned -noappend -no-progress -comp zstd -Xcompression-level 22 -b 1M
+# 128K blocks: 1M ones save another 9 MB, but the app then takes 0.72 s to start
+# instead of 0.58 (measured from a cold disk, 0.15.0 took 0.58).
+mksquashfs "$tree" "$work/files" -root-owned -noappend -no-progress -comp zstd -Xcompression-level 22 -b 128K
 cat "$work/loader" "$work/files" > "$appimage"
 chmod 755 "$appimage"
 echo "-> $(size "$appimage") MB"
