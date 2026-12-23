@@ -8,9 +8,11 @@ app under Settings → About. Format follows
 ## [0.15.1] - 2026-12-24
 
 ### Changed
-- Smaller downloads on Windows, Mac and Linux, and less space on disk, with
-  the same tools and the same results. The app carried files it never used,
-  some of them twice.
+- Smaller downloads, and less space on disk, with the same tools and the same
+  results: about 40 MB instead of 60 on Windows, 37 instead of 72 on Mac
+  (Apple Silicon), 51 instead of 112 for the Linux .deb and APPIMAGE_MB instead of
+  155 for the AppImage. The app carried files it never used, some of them
+  twice.
 
 ### Fixed
 - Updating on Windows now removes the files that the new version no longer

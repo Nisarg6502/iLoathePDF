@@ -60,8 +60,13 @@ for packaged in "$work/deb" "$tree"; do
 done
 
 if [[ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
-  npx tauri signer sign "$deb"
-  npx tauri signer sign "$appimage"
+  # Bound to the version, as Tauri does it: an older release cannot be passed
+  # off as a new one.
+  version="$(node -p "require('./package.json').version")"
+  for file in "$deb" "$appimage"; do
+    npx tauri signer sign --app-version "$version" "$file"
+    base64 -d "$file.sig" | grep -q $'\t'"version:$version\$" || { echo "$file.sig does not name version $version" >&2; exit 1; }
+  done
 else
   echo "No TAURI_SIGNING_PRIVATE_KEY: no update signatures."
 fi
